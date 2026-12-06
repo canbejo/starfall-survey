@@ -1,0 +1,3942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STARFALL SURVEY</title>
+<style>
+  :root {
+    --bg-deep: #050a18;
+    --bg-panel: rgba(8, 17, 36, 0.86);
+    --bg-panel-solid: #09142b;
+    --border-dim: rgba(56, 232, 212, 0.22);
+    --border-bright: rgba(56, 232, 212, 0.55);
+    --teal: #38e8d4;
+    --teal-soft: #1aa69c;
+    --amber: #f5a623;
+    --amber-bright: #ffd06b;
+    --coral: #ff5c72;
+    --text-main: #e6f1ff;
+    --text-muted: #8ea4c8;
+    --text-dim: #5d7399;
+    --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #spaceCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Glass HUD panel base */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-dim);
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(2, 6, 18, 0.65), inset 0 1px 0 rgba(120, 235, 225, 0.08);
+  }
+
+  /* Top-left HUD bar: leaves 16px gap before right Survey Log (width 316px + 16px margin = 332px) */
+  #hudTop {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    right: 344px;
+    height: 66px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 12px;
+    z-index: 20;
+  }
+
+  .brand-block {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 148px;
+    padding-right: 12px;
+    border-right: 1px solid rgba(56, 232, 212, 0.16);
+  }
+
+  .brand-title {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: var(--teal);
+    line-height: 1.2;
+  }
+
+  .brand-sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .seed-pill {
+    color: var(--amber-bright);
+    background: rgba(245, 166, 35, 0.12);
+    border: 1px solid rgba(245, 166, 35, 0.35);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .resources-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex: 1;
+    justify-content: space-evenly;
+  }
+
+  .res-item {
+    display: flex;
+    flex-direction: column;
+    min-width: 118px;
+    flex: 1;
+    max-width: 155px;
+  }
+
+  .res-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
+  }
+
+  .res-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .res-val {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .res-val.low {
+    color: var(--coral);
+  }
+
+  .res-val.science {
+    color: var(--amber-bright);
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 7px;
+    background: rgba(18, 34, 66, 0.9);
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.2s ease, background 0.2s ease;
+  }
+
+  body.shot-mode .bar-fill,
+  body.shot-mode .pip {
+    transition: none !important;
+  }
+
+  .bar-fuel {
+    background: linear-gradient(90deg, #d97706, #f5a623, #ffd06b);
+    box-shadow: 0 0 8px rgba(245, 166, 35, 0.55);
+  }
+
+  .bar-fuel.low {
+    background: linear-gradient(90deg, #cc2244, #ff5c72);
+    box-shadow: 0 0 10px rgba(255, 92, 114, 0.7);
+  }
+
+  .bar-hull {
+    background: linear-gradient(90deg, #0d9488, #38e8d4);
+    box-shadow: 0 0 8px rgba(56, 232, 212, 0.5);
+  }
+
+  .bar-hull.low {
+    background: linear-gradient(90deg, #cc2244, #ff5c72);
+    box-shadow: 0 0 10px rgba(255, 92, 114, 0.7);
+  }
+
+  .bar-science {
+    background: linear-gradient(90deg, #2563eb, #38e8d4, #ffd06b);
+    box-shadow: 0 0 8px rgba(56, 232, 212, 0.45);
+  }
+
+  .sites-block {
+    display: flex;
+    flex-direction: column;
+    min-width: 122px;
+    padding-left: 12px;
+    border-left: 1px solid rgba(56, 232, 212, 0.16);
+  }
+
+  .sites-pips {
+    display: flex;
+    gap: 4px;
+    margin-top: 5px;
+  }
+
+  .pip {
+    width: 11px;
+    height: 7px;
+    border-radius: 2px;
+    background: rgba(25, 48, 86, 0.9);
+    border: 1px solid rgba(56, 232, 212, 0.25);
+    transition: all 0.25s ease;
+  }
+
+  .pip.done {
+    background: var(--teal);
+    border-color: var(--teal);
+    box-shadow: 0 0 7px rgba(56, 232, 212, 0.7);
+  }
+
+  .pip.done.ready {
+    background: var(--amber);
+    border-color: var(--amber-bright);
+    box-shadow: 0 0 8px rgba(245, 166, 35, 0.75);
+  }
+
+  .hud-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-left: 8px;
+    border-left: 1px solid rgba(56, 232, 212, 0.16);
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+    border: 1px solid rgba(56, 232, 212, 0.28);
+    background: rgba(14, 29, 58, 0.85);
+    color: var(--text-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .icon-btn:hover {
+    border-color: var(--teal);
+    background: rgba(56, 232, 212, 0.15);
+    color: var(--teal);
+  }
+
+  .icon-btn.muted {
+    color: var(--text-dim);
+    border-color: rgba(142, 164, 200, 0.2);
+  }
+
+  /* Right Survey Log Panel */
+  #logPanel {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    bottom: 14px;
+    width: 316px;
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    overflow: hidden;
+  }
+
+  .log-header {
+    padding: 13px 15px 11px;
+    border-bottom: 1px solid rgba(56, 232, 212, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .log-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .log-title {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    color: var(--teal);
+  }
+
+  .log-count {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--amber-bright);
+    background: rgba(245, 166, 35, 0.14);
+    border: 1px solid rgba(245, 166, 35, 0.3);
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+
+  .mission-banner {
+    padding: 9px 15px;
+    background: rgba(56, 232, 212, 0.08);
+    border-bottom: 1px solid rgba(56, 232, 212, 0.14);
+    font-size: 11.5px;
+    line-height: 1.38;
+    color: #cde7f5;
+  }
+
+  .mission-banner.return-ready {
+    background: rgba(245, 166, 35, 0.14);
+    border-bottom-color: rgba(245, 166, 35, 0.35);
+    color: var(--amber-bright);
+    font-weight: 600;
+  }
+
+  #logList {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  #logList::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  #logList::-webkit-scrollbar-track {
+    background: rgba(5, 10, 24, 0.4);
+  }
+
+  #logList::-webkit-scrollbar-thumb {
+    background: rgba(56, 232, 212, 0.32);
+    border-radius: 3px;
+  }
+
+  .log-entry {
+    background: rgba(12, 24, 50, 0.78);
+    border: 1px solid rgba(56, 232, 212, 0.16);
+    border-left: 3px solid var(--teal);
+    border-radius: 7px;
+    padding: 9px 10px;
+    transition: border-color 0.2s ease;
+  }
+
+  .log-entry.event-entry {
+    border-left-color: var(--amber);
+  }
+
+  .log-entry.station-entry {
+    border-left-color: #60a5fa;
+  }
+
+  .log-entry.warn-entry {
+    border-left-color: var(--coral);
+  }
+
+  .log-entry-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .log-site {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: 0.02em;
+  }
+
+  .log-tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    padding: 2px 5px;
+    border-radius: 3px;
+    background: rgba(56, 232, 212, 0.12);
+    color: var(--teal);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .log-entry.event-entry .log-tag {
+    background: rgba(245, 166, 35, 0.14);
+    color: var(--amber-bright);
+  }
+
+  .log-body {
+    font-size: 11.5px;
+    line-height: 1.42;
+    color: #b7c9e6;
+    margin-bottom: 6px;
+  }
+
+  .log-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .delta-group {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .delta-pill {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .delta-sci {
+    background: rgba(245, 166, 35, 0.16);
+    color: var(--amber-bright);
+  }
+
+  .delta-pos {
+    background: rgba(56, 232, 212, 0.16);
+    color: var(--teal);
+  }
+
+  .delta-neg {
+    background: rgba(255, 92, 114, 0.16);
+    color: #ff8596;
+  }
+
+  .log-time {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  /* Bottom-Left Minimap & Compass */
+  #radarPanel {
+    position: fixed;
+    left: 14px;
+    bottom: 14px;
+    width: 214px;
+    padding: 10px 11px 10px;
+    z-index: 20;
+  }
+
+  .radar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+  }
+
+  .radar-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--teal);
+  }
+
+  .radar-dist {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--amber-bright);
+  }
+
+  #minimapCanvas {
+    width: 190px;
+    height: 162px;
+    display: block;
+    border-radius: 6px;
+    background: rgba(4, 10, 24, 0.92);
+    border: 1px solid rgba(56, 232, 212, 0.22);
+  }
+
+  .compass-readout {
+    margin-top: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    gap: 6px;
+  }
+
+  .compass-target {
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .compass-bearing {
+    font-family: var(--font-mono);
+    color: var(--teal);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* Bottom-Center Context Action & Controls Bar */
+  #contextBar {
+    position: fixed;
+    left: 242px;
+    right: 344px;
+    bottom: 14px;
+    min-height: 54px;
+    padding: 9px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    z-index: 20;
+  }
+
+  .ctx-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .ctx-primary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .ctx-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(56, 232, 212, 0.14);
+    color: var(--teal);
+    letter-spacing: 0.06em;
+  }
+
+  .ctx-badge.hazard-high {
+    background: rgba(255, 92, 114, 0.18);
+    color: #ff8596;
+  }
+
+  .ctx-badge.hazard-med {
+    background: rgba(245, 166, 35, 0.18);
+    color: var(--amber-bright);
+  }
+
+  .ctx-secondary {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ctx-secondary strong {
+    color: var(--text-main);
+    font-weight: 600;
+  }
+
+  .action-btn {
+    border: 1px solid var(--teal);
+    background: linear-gradient(135deg, rgba(20, 148, 138, 0.38), rgba(56, 232, 212, 0.18));
+    color: #eafffd;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 9px 15px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 0 18px rgba(56, 232, 212, 0.28);
+    transition: all 0.15s ease;
+  }
+
+  .action-btn:hover {
+    background: linear-gradient(135deg, rgba(28, 184, 170, 0.6), rgba(56, 232, 212, 0.34));
+    transform: translateY(-1px);
+  }
+
+  .action-btn.amber {
+    border-color: var(--amber);
+    background: linear-gradient(135deg, rgba(217, 119, 6, 0.45), rgba(245, 166, 35, 0.25));
+    color: #fff6e0;
+    box-shadow: 0 0 18px rgba(245, 166, 35, 0.34);
+  }
+
+  .action-btn.amber:hover {
+    background: linear-gradient(135deg, rgba(235, 140, 16, 0.65), rgba(255, 208, 107, 0.38));
+  }
+
+  .action-btn.hidden {
+    display: none;
+  }
+
+  .keycap {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(230, 241, 255, 0.1);
+    border: 1px solid rgba(230, 241, 255, 0.24);
+    color: var(--text-main);
+    margin: 0 2px;
+  }
+
+  /* Overlay Layer: positioned strictly inside the open map theater (zero HUD overlap at 1280x800) */
+  .overlay-stage {
+    position: fixed;
+    top: 94px;
+    left: 242px;
+    right: 344px;
+    bottom: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    pointer-events: none;
+  }
+
+  .overlay-stage.hidden {
+    display: none;
+  }
+
+  .modal-card {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 560px;
+    background: rgba(7, 16, 36, 0.92);
+    border: 1px solid rgba(56, 232, 212, 0.45);
+    border-radius: 13px;
+    padding: 22px 24px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 22px 60px rgba(1, 5, 16, 0.85), 0 0 32px rgba(56, 232, 212, 0.12);
+  }
+
+  .modal-kicker {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--amber-bright);
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .modal-title {
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: var(--text-main);
+    line-height: 1.1;
+    margin-bottom: 8px;
+    text-shadow: 0 0 24px rgba(56, 232, 212, 0.35);
+  }
+
+  .modal-title span {
+    color: var(--teal);
+  }
+
+  .modal-lead {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #b8cde8;
+    margin-bottom: 15px;
+  }
+
+  .rules-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+
+  .rule-box {
+    background: rgba(12, 26, 54, 0.78);
+    border: 1px solid rgba(56, 232, 212, 0.18);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  .rule-box h4 {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--teal);
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+
+  .rule-box p, .rule-box li {
+    font-size: 11.5px;
+    line-height: 1.44;
+    color: #c2d4ed;
+  }
+
+  .rule-box ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .seed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(12, 26, 54, 0.78);
+    border: 1px solid rgba(245, 166, 35, 0.25);
+    border-radius: 8px;
+    padding: 9px 12px;
+    margin-bottom: 16px;
+  }
+
+  .seed-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .seed-bar label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--amber-bright);
+    letter-spacing: 0.08em;
+  }
+
+  .seed-input {
+    width: 72px;
+    background: rgba(5, 11, 26, 0.9);
+    border: 1px solid rgba(56, 232, 212, 0.35);
+    border-radius: 5px;
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 8px;
+    outline: none;
+  }
+
+  .seed-input:focus {
+    border-color: var(--teal);
+  }
+
+  .seed-presets {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .preset-btn {
+    border: 1px solid rgba(142, 164, 200, 0.28);
+    background: rgba(16, 33, 66, 0.8);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .preset-btn:hover, .preset-btn.active {
+    border-color: var(--amber);
+    color: var(--amber-bright);
+    background: rgba(245, 166, 35, 0.16);
+  }
+
+  .modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .sector-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .sector-meta strong {
+    color: var(--teal);
+  }
+
+  .primary-btn {
+    border: 1px solid var(--teal);
+    background: linear-gradient(135deg, #0d9488, #14b8a6);
+    color: #04131c;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    padding: 11px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 0 22px rgba(56, 232, 212, 0.35);
+    transition: all 0.15s ease;
+  }
+
+  .primary-btn:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+  }
+
+  .secondary-btn {
+    border: 1px solid rgba(56, 232, 212, 0.35);
+    background: rgba(14, 30, 62, 0.85);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .secondary-btn:hover {
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+
+  /* Event Modal */
+  .event-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 14px;
+  }
+
+  .choice-btn {
+    text-align: left;
+    background: rgba(12, 27, 56, 0.86);
+    border: 1px solid rgba(56, 232, 212, 0.28);
+    border-radius: 8px;
+    padding: 11px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: all 0.15s ease;
+  }
+
+  .choice-btn:hover {
+    border-color: var(--amber);
+    background: rgba(245, 166, 35, 0.12);
+    transform: translateX(2px);
+  }
+
+  .choice-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .choice-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .choice-desc {
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .choice-effect {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--amber-bright);
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  /* End Summary Score Grid */
+  .end-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+
+  .grade-badge {
+    min-width: 74px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(245, 166, 35, 0.6);
+    background: rgba(245, 166, 35, 0.14);
+    text-align: center;
+  }
+
+  .grade-badge.fail {
+    border-color: rgba(255, 92, 114, 0.6);
+    background: rgba(255, 92, 114, 0.14);
+  }
+
+  .grade-letter {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--amber-bright);
+    line-height: 1;
+  }
+
+  .grade-badge.fail .grade-letter {
+    color: var(--coral);
+  }
+
+  .grade-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .score-breakdown {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 13px;
+  }
+
+  .score-cell {
+    background: rgba(12, 26, 54, 0.8);
+    border: 1px solid rgba(56, 232, 212, 0.18);
+    border-radius: 8px;
+    padding: 9px 10px;
+    text-align: center;
+  }
+
+  .score-cell-lbl {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .score-cell-val {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--teal);
+  }
+
+  .score-total-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, rgba(56, 232, 212, 0.14), rgba(245, 166, 35, 0.16));
+    border: 1px solid rgba(245, 166, 35, 0.4);
+    margin-bottom: 13px;
+  }
+
+  .score-total-lbl {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--text-main);
+  }
+
+  .score-total-num {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--amber-bright);
+  }
+
+  .highlights-box {
+    background: rgba(10, 22, 46, 0.78);
+    border: 1px solid rgba(56, 232, 212, 0.16);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 15px;
+  }
+
+  .highlights-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--teal);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .highlights-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11.5px;
+    color: #c5d8f0;
+  }
+
+  .highlights-list span {
+    color: var(--amber-bright);
+    font-weight: 700;
+  }
+
+  /* Toast notification inside top-center of map */
+  #toast {
+    position: fixed;
+    top: 92px;
+    left: 50%;
+    transform: translateX(-160px);
+    padding: 7px 14px;
+    border-radius: 20px;
+    background: rgba(9, 20, 44, 0.94);
+    border: 1px solid var(--teal);
+    color: var(--teal);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    z-index: 35;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  #toast.show {
+    opacity: 1;
+  }
+
+  @media (max-width: 1120px) {
+    #logPanel { width: 268px; }
+    #hudTop, #contextBar, .overlay-stage { right: 296px; }
+    .brand-block { min-width: 118px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="spaceCanvas"></canvas>
+
+<!-- TOP HUD BAR -->
+<header id="hudTop" class="panel" aria-label="Ship Telemetry">
+  <div class="brand-block">
+    <div class="brand-title">STARFALL SURVEY</div>
+    <div class="brand-sub">
+      <span id="hudSeed" class="seed-pill">SEED 01</span>
+      <span id="hudTimer">00:00</span>
+    </div>
+  </div>
+
+  <div class="resources-row">
+    <div class="res-item">
+      <div class="res-head">
+        <span class="res-label">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L13 8.5C13 11.5 10.8 14 8 14C5.2 14 3 11.5 3 8.5L8 1.5Z" stroke="#f5a623" stroke-width="1.6"/></svg>
+          FUEL
+        </span>
+        <span id="fuelVal" class="res-val">100 / 100</span>
+      </div>
+      <div class="bar-track"><div id="fuelBar" class="bar-fill bar-fuel" style="width:100%"></div></div>
+    </div>
+
+    <div class="res-item">
+      <div class="res-head">
+        <span class="res-label">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L13.5 4V8.4C13.5 11.6 11 13.7 8 14.7C5 13.7 2.5 11.6 2.5 8.4V4L8 1.5Z" stroke="#38e8d4" stroke-width="1.6"/></svg>
+          HULL
+        </span>
+        <span id="hullVal" class="res-val">100 / 100</span>
+      </div>
+      <div class="bar-track"><div id="hullBar" class="bar-fill bar-hull" style="width:100%"></div></div>
+    </div>
+
+    <div class="res-item">
+      <div class="res-head">
+        <span class="res-label">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.2" fill="#ffd06b"/><ellipse cx="8" cy="8" rx="6.5" ry="2.8" transform="rotate(30 8 8)" stroke="#38e8d4" stroke-width="1.3"/><ellipse cx="8" cy="8" rx="6.5" ry="2.8" transform="rotate(-30 8 8)" stroke="#ffd06b" stroke-width="1.3"/></svg>
+          SCIENCE
+        </span>
+        <span id="sciVal" class="res-val science">0</span>
+      </div>
+      <div class="bar-track"><div id="sciBar" class="bar-fill bar-science" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="sites-block">
+    <div class="res-head">
+      <span class="res-label">SURVEYED</span>
+      <span id="sitesVal" class="res-val">0 / 8</span>
+    </div>
+    <div id="sitesPips" class="sites-pips"></div>
+  </div>
+
+  <div class="hud-controls">
+    <button id="muteBtn" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">
+      <svg id="soundOnIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
+      <svg id="soundOffIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+    </button>
+    <button id="restartBtn" class="icon-btn" title="Restart / Sector Menu (R)" aria-label="Restart">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- RIGHT SURVEY LOG PANEL -->
+<aside id="logPanel" class="panel" aria-label="Survey Log">
+  <div class="log-header">
+    <div class="log-title-group">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="#38e8d4" stroke-width="1.5"/><line x1="5" y1="6" x2="11" y2="6" stroke="#38e8d4" stroke-width="1.4"/><line x1="5" y1="9" x2="11" y2="9" stroke="#f5a623" stroke-width="1.4"/><line x1="5" y1="12" x2="8.5" y2="12" stroke="#8ea4c8" stroke-width="1.4"/></svg>
+      <span class="log-title">SURVEY LOG</span>
+    </div>
+    <span id="logCount" class="log-count">1 ENTRY</span>
+  </div>
+  <div id="missionBanner" class="mission-banner">
+    Chart 8 planetary sites across the sector and return to Helios Anchorage.
+  </div>
+  <div id="logList"></div>
+</aside>
+
+<!-- BOTTOM-LEFT MINIMAP & COMPASS -->
+<section id="radarPanel" class="panel" aria-label="Sector Radar and Compass">
+  <div class="radar-head">
+    <span class="radar-title">SECTOR RADAR</span>
+    <span id="radarDist" class="radar-dist">0 AU</span>
+  </div>
+  <canvas id="minimapCanvas" width="380" height="324"></canvas>
+  <div class="compass-readout">
+    <span id="compassTarget" class="compass-target">Nearest: Vespera Spire</span>
+    <span id="compassBearing" class="compass-bearing">045 DEG</span>
+  </div>
+</section>
+
+<!-- BOTTOM-CENTER CONTEXT / ACTION BAR -->
+<footer id="contextBar" class="panel" aria-label="Navigation Telemetry">
+  <div class="ctx-info">
+    <div id="ctxPrimary" class="ctx-primary">
+      <span>HELIOS ANCHORAGE</span>
+      <span class="ctx-badge">HOME STATION</span>
+    </div>
+    <div id="ctxSecondary" class="ctx-secondary">
+      <span class="keycap">WASD</span> / <span class="keycap">ARROWS</span> Thrust &middot; <strong>CLICK</strong> Set Course &middot; <span class="keycap">SPACE</span> Survey / Dock &middot; <span class="keycap">SHIFT</span> Brake
+    </div>
+  </div>
+  <button id="ctxActionBtn" class="action-btn hidden">ORBITAL SURVEY</button>
+</footer>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- START OVERLAY -->
+<div id="startOverlay" class="overlay-stage">
+  <div class="modal-card">
+    <div class="modal-kicker">DEEP-SPACE CARTOGRAPHY EXPEDITION</div>
+    <h1 class="modal-title">STARFALL <span>SURVEY</span></h1>
+    <p class="modal-lead">
+      Pilot the survey corvette <strong>RV-09 Albatross</strong> across an uncharted star system. Plot efficient trajectories among 14 orbital sites, manage fuel and hull integrity, weigh arrival anomalies, and return home with your data.
+    </p>
+
+    <div class="rules-grid">
+      <div class="rule-box">
+        <h4>Mission Rules</h4>
+        <ul>
+          <li>Survey <strong>8 of 14</strong> named planetary sites.</li>
+          <li>Return to <strong>Helios Anchorage</strong> before Fuel or Hull hits 0.</li>
+          <li>Thrust and orbital scans burn Fuel; some sites siphon reserves or trigger choices.</li>
+          <li>Score = Science + Fuel &amp; Hull Reserves + Time Bonus.</li>
+        </ul>
+      </div>
+      <div class="rule-box">
+        <h4>Flight Controls</h4>
+        <ul>
+          <li><span class="keycap">WASD</span> / <span class="keycap">ARROWS</span> Manual ion thrust</li>
+          <li><strong>Click Map</strong> Plot autopilot course</li>
+          <li><span class="keycap">SPACE</span> / <span class="keycap">E</span> Survey planet or dock</li>
+          <li><span class="keycap">SHIFT</span> Retro-brake &middot; <span class="keycap">M</span> Audio mute</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="seed-bar">
+      <div class="seed-bar-left">
+        <label for="seedInput">SECTOR SEED</label>
+        <input id="seedInput" class="seed-input" type="number" min="1" max="9999" value="1">
+      </div>
+      <div class="seed-presets">
+        <button class="preset-btn active" data-seed="1">01 Standard</button>
+        <button class="preset-btn" data-seed="7">07 Hazard</button>
+        <button class="preset-btn" data-seed="42">42 Deep</button>
+        <button id="randSeedBtn" class="preset-btn">Random</button>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <div id="startSectorMeta" class="sector-meta">Sector: <strong>Perseus Reach</strong> &middot; 14 Sites</div>
+      <button id="launchBtn" class="primary-btn">LAUNCH EXPEDITION</button>
+    </div>
+  </div>
+</div>
+
+<!-- EVENT CHOICE OVERLAY -->
+<div id="eventOverlay" class="overlay-stage hidden">
+  <div class="modal-card">
+    <div id="eventKicker" class="modal-kicker">ORBITAL ANOMALY DETECTED</div>
+    <h2 id="eventTitle" class="modal-title" style="font-size:23px">DERELICT SURVEY HULK</h2>
+    <p id="eventDesc" class="modal-lead"></p>
+    <div id="eventChoices" class="event-choices"></div>
+  </div>
+</div>
+
+<!-- END SUMMARY OVERLAY -->
+<div id="endOverlay" class="overlay-stage hidden">
+  <div class="modal-card">
+    <div class="end-header">
+      <div>
+        <div id="endKicker" class="modal-kicker">EXPEDITION DEBRIEF &middot; HELIOS ANCHORAGE</div>
+        <h2 id="endTitle" class="modal-title" style="font-size:27px">MISSION <span>COMPLETE</span></h2>
+        <p id="endSubtitle" class="modal-lead" style="margin-bottom:0">
+          Survey corvette RV-09 Albatross docked safely with complete cartographic telemetry.
+        </p>
+      </div>
+      <div id="endGradeBadge" class="grade-badge">
+        <div id="endGradeLetter" class="grade-letter">S</div>
+        <div id="endGradeLabel" class="grade-label">RANK</div>
+      </div>
+    </div>
+
+    <div class="score-breakdown">
+      <div class="score-cell">
+        <div class="score-cell-lbl">Science</div>
+        <div id="sumSci" class="score-cell-val">0</div>
+      </div>
+      <div class="score-cell">
+        <div class="score-cell-lbl">Fuel Bonus</div>
+        <div id="sumFuel" class="score-cell-val">+0</div>
+      </div>
+      <div class="score-cell">
+        <div class="score-cell-lbl">Hull Bonus</div>
+        <div id="sumHull" class="score-cell-val">+0</div>
+      </div>
+      <div class="score-cell">
+        <div class="score-cell-lbl">Time Bonus</div>
+        <div id="sumTime" class="score-cell-val">+0</div>
+      </div>
+    </div>
+
+    <div class="score-total-row">
+      <span class="score-total-lbl">TOTAL EXPEDITION SCORE</span>
+      <span id="sumTotal" class="score-total-num">0</span>
+    </div>
+
+    <div class="highlights-box">
+      <div class="highlights-title">Expedition Highlights</div>
+      <ul id="endHighlights" class="highlights-list"></ul>
+    </div>
+
+    <div class="modal-actions">
+      <div id="endSectorMeta" class="sector-meta">Seed #01 &middot; 8/8 Sites &middot; 00:00</div>
+      <div style="display:flex;gap:8px;">
+        <button id="newSectorBtn" class="secondary-btn">NEXT SECTOR</button>
+        <button id="playAgainBtn" class="primary-btn">FLY AGAIN</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // CONSTANTS & DETERMINISTIC PRNG
+  // =========================================================================
+  const BEST_SCIENCE_KEY = 'starfall_survey_best_science_v1';
+  const TARGET_SITES = 8;
+  const TOTAL_SITES = 14;
+  const MAX_FUEL = 100;
+  const MAX_HULL = 100;
+  const WORLD_RADIUS = 1180;
+  const WORLD_ZOOM = 0.85;
+  const ORBIT_RINGS = [330, 540, 770, 1000];
+  const THRUST_ACCEL = 235;
+  const MAX_SPEED = 245;
+  const DRAG_RATE = 0.72;
+  const BRAKE_RATE = 3.2;
+  const FUEL_PER_THRUST_SEC = 2.05;
+
+  function mulberry32(seed) {
+    let a = (seed >>> 0) || 1;
+    return function() {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function dist(x1, y1, x2, y2) {
+    return Math.hypot(x2 - x1, y2 - y1);
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function angleToBearing(rad) {
+    let deg = Math.round(((rad * 180) / Math.PI + 90 + 360) % 360);
+    return `${String(deg).padStart(3, '0')} DEG`;
+  }
+
+  function readBestScience() {
+    try {
+      const raw = window.localStorage.getItem(BEST_SCIENCE_KEY);
+      const parsed = parseInt(raw || '0', 10);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function saveBestScience(score) {
+    const val = Math.max(0, Math.round(score || 0));
+    const prev = readBestScience();
+    if (val > prev) {
+      try {
+        window.localStorage.setItem(BEST_SCIENCE_KEY, String(val));
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+      return { best: val, isNew: true };
+    }
+    return { best: prev, isNew: false };
+  }
+
+  // =========================================================================
+  // SECTOR & PLANET CATALOG
+  // =========================================================================
+  const SECTOR_NAMES = [
+    'Perseus Reach', 'Vela Expanse', 'Carina Deep', 'Cygnus Drift',
+    'Lyra Verge', 'Orion Marches', 'Cassiopeia Shoals', 'Draco Frontier',
+    'Aquila Rift', 'Serpens Hollow', 'Centaurus Crown', 'Pegasus Basin'
+  ];
+
+  const SITE_TEMPLATES = [
+    {
+      name: 'Vespera Spire',
+      kind: 'RINGED GIANT',
+      archetype: 'ringed_teal',
+      radius: 40,
+      baseSci: 175,
+      scanFuel: 7,
+      hazard: 1,
+      fuelBonus: 12,
+      hullBonus: 0,
+      finding: 'Stratospheric helium-3 eddies mapped; silicate ring shepherd moonlets catalogued in resonant lock.'
+    },
+    {
+      name: 'Ochre Meridian',
+      kind: 'ARID CANYON',
+      archetype: 'arid_amber',
+      radius: 28,
+      baseSci: 135,
+      scanFuel: 6,
+      hazard: 1,
+      fuelBonus: 0,
+      hullBonus: 8,
+      finding: 'Equatorial rift exposes fossilized riverbed terraces and oxidized titanium veins along canyon rims.'
+    },
+    {
+      name: 'Cinder Veil',
+      kind: 'VOLCANIC',
+      archetype: 'volcanic',
+      radius: 27,
+      baseSci: 185,
+      scanFuel: 8,
+      hazard: 3,
+      fuelBonus: 0,
+      hullBonus: 0,
+      finding: 'Active sulfur-magma calderas venting ionized plumes; deep seismic echoes indicate molten iron core.'
+    },
+    {
+      name: 'Thalassa Drift',
+      kind: 'OCEANIC',
+      archetype: 'oceanic',
+      radius: 31,
+      baseSci: 165,
+      scanFuel: 6,
+      hazard: 1,
+      fuelBonus: 8,
+      hullBonus: 0,
+      finding: 'Global pelagic ocean under warm nitrogen haze; bioluminescent thermal vents detected at 6 km depth.'
+    },
+    {
+      name: 'Nyx Caldera',
+      kind: 'ICE MOON',
+      archetype: 'ice',
+      radius: 24,
+      baseSci: 145,
+      scanFuel: 5,
+      hazard: 2,
+      fuelBonus: 14,
+      hullBonus: 0,
+      finding: 'Cryo-volcanic geysers ejecting pure deuterium frost; subsurface tidal sea confirmed by gravimetry.'
+    },
+    {
+      name: 'Kestrel Rift',
+      kind: 'CRYSTAL NODE',
+      archetype: 'crystal',
+      radius: 25,
+      baseSci: 190,
+      scanFuel: 7,
+      hazard: 2,
+      fuelBonus: 0,
+      hullBonus: 10,
+      finding: 'Fractured quartz-nickel cluster resonating in radio wavelengths; harvested self-annealing hull alloys.'
+    },
+    {
+      name: 'Aurelia Shoal',
+      kind: 'AMBER GIANT',
+      archetype: 'ringed_amber',
+      radius: 42,
+      baseSci: 180,
+      scanFuel: 8,
+      hazard: 2,
+      fuelBonus: 16,
+      hullBonus: 0,
+      finding: 'Golden anticyclonic storm spanning 14,000 km; upper atmosphere skimmed for high-grade fusion fuel.'
+    },
+    {
+      name: 'Sable Corona',
+      kind: 'ANCIENT RUIN',
+      archetype: 'ruin',
+      radius: 26,
+      baseSci: 215,
+      scanFuel: 8,
+      hazard: 3,
+      fuelBonus: 0,
+      hullBonus: 0,
+      finding: 'Basalt plain holds twelve aligned obelisks broadcasting prime-interval pulses toward the galactic core.'
+    },
+    {
+      name: 'Eos Monolith',
+      kind: 'SILICATE',
+      archetype: 'silicate',
+      radius: 25,
+      baseSci: 130,
+      scanFuel: 5,
+      hazard: 1,
+      fuelBonus: 6,
+      hullBonus: 6,
+      finding: 'Impact basin preserves pristine early-system chondrites and a stable polar solar beacon.'
+    },
+    {
+      name: 'Boreal Atoll',
+      kind: 'CRYO OCEAN',
+      archetype: 'boreal',
+      radius: 29,
+      baseSci: 155,
+      scanFuel: 6,
+      hazard: 2,
+      fuelBonus: 10,
+      hullBonus: 0,
+      finding: 'Polar aurora crowns an icy archipelago; spectrograph detects complex organic precursors in brine.'
+    },
+    {
+      name: 'Solstice Trench',
+      kind: 'TERRESTRIAL',
+      archetype: 'terrestrial',
+      radius: 30,
+      baseSci: 170,
+      scanFuel: 7,
+      hazard: 1,
+      fuelBonus: 0,
+      hullBonus: 10,
+      finding: 'Tidal-locked twilight belt supports lichen-like mineral mats along sheltered geothermal ridges.'
+    },
+    {
+      name: 'Lumen Arch',
+      kind: 'NEBULA NODE',
+      archetype: 'nebula',
+      radius: 33,
+      baseSci: 205,
+      scanFuel: 8,
+      hazard: 3,
+      fuelBonus: 12,
+      hullBonus: 0,
+      finding: 'Proto-planetary dust filament glowing under ultraviolet shear; captured rare isotopic plasma samples.'
+    },
+    {
+      name: 'Orpheus Vault',
+      kind: 'CITADEL',
+      archetype: 'citadel',
+      radius: 27,
+      baseSci: 210,
+      scanFuel: 7,
+      hazard: 2,
+      fuelBonus: 8,
+      hullBonus: 12,
+      finding: 'Precursor ring-station dormant in stable orbit; archived star charts recovered from cold storage.'
+    },
+    {
+      name: 'Mirage Halo',
+      kind: 'ICE GIANT',
+      archetype: 'ringed_azure',
+      radius: 37,
+      baseSci: 165,
+      scanFuel: 7,
+      hazard: 2,
+      fuelBonus: 14,
+      hullBonus: 0,
+      finding: 'Methane-azure atmosphere framed by twin gossamer ice rings; supersonic jetstreams recorded.'
+    }
+  ];
+
+  const EVENT_DECK = [
+    {
+      id: 'derelict',
+      kicker: 'PROXIMITY ALERT · DERELICT SIGNAL',
+      title: 'DRIFTING SURVEY HULK',
+      desc: 'In high orbit sits the unpowered chassis of a forgotten probe tender. Its telemetry vault still blinks behind fractured bulkheads.',
+      choices: [
+        {
+          title: 'Breach Telemetry Vault',
+          desc: 'Extract deep-sector star charts through unstable debris.',
+          effect: '+95 SCI · -10 HULL',
+          apply: () => ({ sci: 95, fuel: 0, hull: -10, note: 'Recovered encrypted precursor star charts from derelict vault; micro-debris scored outer plating.' })
+        },
+        {
+          title: 'Siphon Reserve Cells',
+          desc: 'Transfer intact hydrazine-helium pods to RV-09 tanks.',
+          effect: '+22 FUEL · +25 SCI',
+          apply: () => ({ sci: 25, fuel: 22, hull: 0, note: 'Siphoned pristine fuel cells from derelict tender and logged hull registry.' })
+        },
+        {
+          title: 'Remote Lidar Sweep',
+          desc: 'Stay at safe stand-off distance and scan exterior hull.',
+          effect: '+45 SCI · SAFE',
+          apply: () => ({ sci: 45, fuel: 0, hull: 0, note: 'Completed stand-off lidar tomography of derelict tender without risk.' })
+        }
+      ]
+    },
+    {
+      id: 'storm',
+      kicker: 'MAGNETOSPHERE ALERT · ION SQUALL',
+      title: 'CHARGED ION STORM',
+      desc: 'A sudden coronal gust sweeps across orbital altitude, flooding sensor arrays with high-energy particle ribbons.',
+      choices: [
+        {
+          title: 'Hold Orbit & Record',
+          desc: 'Keep dishes exposed to capture rare magnetosphere waveforms.',
+          effect: '+115 SCI · -12 HULL',
+          apply: () => ({ sci: 115, fuel: 0, hull: -12, note: 'Captured high-flux ion storm spectra; plasma arcs pitted forward radiator fins.' })
+        },
+        {
+          title: 'Burn Across Bow Shock',
+          desc: 'Expend thruster propellant to surf the calm magnetic wake.',
+          effect: '+65 SCI · -7 FUEL',
+          apply: () => ({ sci: 65, fuel: -7, hull: 0, note: 'Rode the magnetic wake past the ion front, preserving hull integrity.' })
+        },
+        {
+          title: 'Shielded Passive Drift',
+          desc: 'Retract booms and collect low-gain background telemetry.',
+          effect: '+35 SCI · -3 HULL',
+          apply: () => ({ sci: 35, fuel: 0, hull: -3, note: 'Weathered ion squall under minimal power with light static scoring.' })
+        }
+      ]
+    },
+    {
+      id: 'cache',
+      kicker: 'SUBSURFACE PING · AUTOMATED BEACON',
+      title: 'ANCIENT SUPPLY CACHE',
+      desc: 'Beneath the primary scan target, an automated expedition drop-pod answers your transponder with intact maintenance seals.',
+      choices: [
+        {
+          title: 'Retrieve Field Resupply',
+          desc: 'Dock recovery drone to load fuel canisters and hull patches.',
+          effect: '+18 FUEL · +14 HULL · +35 SCI',
+          apply: () => ({ sci: 35, fuel: 18, hull: 14, note: 'Recovered field cache canisters; replenished fuel reserves and patched hull plates.' })
+        },
+        {
+          title: 'Download Core Archive',
+          desc: 'Prioritize fragile crystalline data wafers before pod decay.',
+          effect: '+120 SCI · SAFE',
+          apply: () => ({ sci: 120, fuel: 0, hull: 0, note: 'Extracted intact multi-century astrometric archive from automated cache.' })
+        }
+      ]
+    },
+    {
+      id: 'shear',
+      kicker: 'GRAVIMETRIC ALERT · TIDAL SHEAR',
+      title: 'GRAVITY WELL ANOMALY',
+      desc: 'A localized mass concentration bends orbital mechanics around the site, offering a narrow slingshot window for deep probing.',
+      choices: [
+        {
+          title: 'Slingshot Probe Drop',
+          desc: 'Fire precision course correction to release a deep-well sonde.',
+          effect: '+105 SCI · -6 FUEL',
+          apply: () => ({ sci: 105, fuel: -6, hull: 0, note: 'Gravity-assist sonde mapped deep mantle density anomalies to sub-meter precision.' })
+        },
+        {
+          title: 'Harvest Orbital Slingshot',
+          desc: 'Ride the tidal gradient to recover momentum and spare propellant.',
+          effect: '+14 FUEL · +40 SCI',
+          apply: () => ({ sci: 40, fuel: 14, hull: 0, note: 'Executed tidal slingshot maneuver, saving delta-v and logging gravimetric curve.' })
+        }
+      ]
+    },
+    {
+      id: 'micrometeor',
+      kicker: 'DEBRIS FIELD · MINERAL STREAM',
+      title: 'CRYSTALLINE METEOR STREAM',
+      desc: 'A glittering ribbon of metallic-ice fragments crosses the orbital plane, rich in rare isotopes and structural alloys.',
+      choices: [
+        {
+          title: 'Deploy Collector Scoop',
+          desc: 'Match velocity with the stream to refine alloy plates.',
+          effect: '+16 HULL · +65 SCI · -5 FUEL',
+          apply: () => ({ sci: 65, fuel: -5, hull: 16, note: 'Scooped metallic-ice micro-fragments; synthesized hull repair patches and logged composition.' })
+        },
+        {
+          title: 'Spectroscopic Flyby',
+          desc: 'Analyze reflected starlight cleanly from outside the stream.',
+          effect: '+55 SCI · SAFE',
+          apply: () => ({ sci: 55, fuel: 0, hull: 0, note: 'Completed clean spectral assay of metallic-ice debris stream.' })
+        }
+      ]
+    }
+  ];
+
+  // =========================================================================
+  // PROCEDURAL WEBAUDIO ENGINE
+  // =========================================================================
+  const AudioEngine = (() => {
+    let ctx = null;
+    let muted = false;
+    let humGain = null;
+    let thrustGain = null;
+    let initialized = false;
+
+    function ensure() {
+      if (muted) return false;
+      if (!initialized) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          ctx = new AC();
+
+          // Subtle ambient deep-space hum
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          humGain = ctx.createGain();
+          osc1.type = 'sine';
+          osc1.frequency.value = 55;
+          osc2.type = 'triangle';
+          osc2.frequency.value = 82.4;
+          filter.type = 'lowpass';
+          filter.frequency.value = 170;
+          humGain.gain.value = 0.022;
+          osc1.connect(filter);
+          osc2.connect(filter);
+          filter.connect(humGain);
+          humGain.connect(ctx.destination);
+          osc1.start();
+          osc2.start();
+
+          // Filtered noise for soft ion thruster
+          const bufLen = ctx.sampleRate * 2;
+          const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+          const noiseSrc = ctx.createBufferSource();
+          noiseSrc.buffer = noiseBuf;
+          noiseSrc.loop = true;
+          const thrustFilter = ctx.createBiquadFilter();
+          thrustFilter.type = 'bandpass';
+          thrustFilter.frequency.value = 260;
+          thrustFilter.Q.value = 1.4;
+          thrustGain = ctx.createGain();
+          thrustGain.gain.value = 0;
+          noiseSrc.connect(thrustFilter);
+          thrustFilter.connect(thrustGain);
+          thrustGain.connect(ctx.destination);
+          noiseSrc.start();
+
+          initialized = true;
+        } catch {
+          return false;
+        }
+      }
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      return Boolean(ctx);
+    }
+
+    function setThrust(level) {
+      if (!initialized || !thrustGain || !ctx) return;
+      const target = muted ? 0 : clamp(level, 0, 1) * 0.045;
+      thrustGain.gain.setTargetAtTime(target, ctx.currentTime, 0.06);
+    }
+
+    function tone(freq, dur, type = 'sine', vol = 0.07, delay = 0) {
+      if (!ensure()) return;
+      const t0 = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
+
+    function playWaypoint() {
+      tone(660, 0.09, 'sine', 0.05);
+      tone(990, 0.12, 'triangle', 0.04, 0.05);
+    }
+
+    function playScan() {
+      tone(392, 0.18, 'sine', 0.06, 0);
+      tone(523.25, 0.2, 'sine', 0.06, 0.09);
+      tone(783.99, 0.28, 'triangle', 0.06, 0.18);
+    }
+
+    function playEvent() {
+      tone(440, 0.16, 'triangle', 0.065, 0);
+      tone(349.23, 0.22, 'triangle', 0.065, 0.12);
+    }
+
+    function playVictory() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.32, 'triangle', 0.07, i * 0.1));
+    }
+
+    function playFail() {
+      [330, 277.18, 220].forEach((f, i) => tone(f, 0.34, 'sawtooth', 0.045, i * 0.14));
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      if (humGain && ctx) {
+        humGain.gain.setTargetAtTime(muted ? 0 : 0.022, ctx.currentTime, 0.05);
+      }
+      if (thrustGain && ctx && muted) {
+        thrustGain.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+      }
+      return muted;
+    }
+
+    return { ensure, setThrust, playWaypoint, playScan, playEvent, playVictory, playFail, toggleMute, isMuted: () => muted };
+  })();
+
+  // =========================================================================
+  // PROCEDURAL PLANET SPRITE GENERATOR (OFFSCREEN CANVASES)
+  // =========================================================================
+  function createPlanetSprite(site, seed) {
+    const rng = mulberry32(seed * 997 + site.index * 131 + 17);
+    const hasRing = site.archetype.startsWith('ringed_') || site.archetype === 'citadel';
+    const pad = hasRing ? Math.ceil(site.radius * 1.45) : Math.ceil(site.radius * 0.72);
+    const size = (site.radius + pad) * 2;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const g = c.getContext('2d');
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = site.radius;
+
+    // Direction toward central star (0, 0) for authentic solar illumination
+    const sunAngle = Math.atan2(-site.y, -site.x);
+    const ringTilt = (rng() - 0.5) * 0.75;
+
+    const palettes = {
+      ringed_teal:  { base: '#164c66', mid: '#269aa6', hi: '#82fff0', glow: 'rgba(56,232,212,0.48)', ring: ['#ffd27a', '#4cf2df'] },
+      ringed_amber: { base: '#6e3418', mid: '#d47926', hi: '#ffe099', glow: 'rgba(245,166,35,0.48)', ring: ['#ffe099', '#e08e3a'] },
+      ringed_azure: { base: '#194082', mid: '#3a86e8', hi: '#a3ebff', glow: 'rgba(90,196,255,0.46)', ring: ['#c7f2ff', '#62b8f5'] },
+      arid_amber:   { base: '#61311b', mid: '#be6530', hi: '#f7c483', glow: 'rgba(234,158,82,0.40)' },
+      volcanic:     { base: '#241b2b', mid: '#472d3c', hi: '#ff8547', glow: 'rgba(255,108,56,0.52)' },
+      oceanic:      { base: '#0e3a73', mid: '#1b85c4', hi: '#75f5fa', glow: 'rgba(56,220,232,0.46)' },
+      ice:          { base: '#2c5478', mid: '#78bfe8', hi: '#e6f9ff', glow: 'rgba(155,228,255,0.44)' },
+      crystal:      { base: '#12474a', mid: '#24b39f', hi: '#94ffe6', glow: 'rgba(66,245,200,0.50)' },
+      ruin:         { base: '#1c2942', mid: '#384f73', hi: '#52f7e4', glow: 'rgba(56,232,212,0.45)' },
+      silicate:     { base: '#3d4961', mid: '#8293b0', hi: '#e6eef8', glow: 'rgba(200,214,235,0.36)' },
+      boreal:       { base: '#174270', mid: '#359ac2', hi: '#b3faff', glow: 'rgba(100,235,235,0.46)' },
+      terrestrial:  { base: '#114266', mid: '#1f8f96', hi: '#82f5d6', glow: 'rgba(68,224,185,0.45)' },
+      nebula:       { base: '#282663', mid: '#2b95b0', hi: '#ffdc82', glow: 'rgba(245,166,35,0.52)' },
+      citadel:      { base: '#25344f', mid: '#506a94', hi: '#ffd26b', glow: 'rgba(245,184,65,0.48)', ring: ['#4cf2df', '#ffbe4f'] }
+    };
+    const pal = palettes[site.archetype] || palettes.oceanic;
+
+    // 1. Atmospheric outer glow
+    const glowGrad = g.createRadialGradient(cx, cy, r * 0.72, cx, cy, r * 1.76);
+    glowGrad.addColorStop(0, pal.glow);
+    glowGrad.addColorStop(0.55, pal.glow.replace(/[\d.]+\)$/, '0.16)'));
+    glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = glowGrad;
+    g.beginPath();
+    g.arc(cx, cy, r * 1.76, 0, Math.PI * 2);
+    g.fill();
+
+    // Helper for back/front planetary ring
+    function drawRingHalf(isFront) {
+      g.save();
+      g.translate(cx, cy);
+      g.rotate(ringTilt);
+      g.scale(1, 0.34);
+      const startA = isFront ? 0 : Math.PI;
+      const endA = isFront ? Math.PI : Math.PI * 2;
+      for (let k = 0; k < 3; k++) {
+        const rr = r * (1.38 + k * 0.24);
+        g.beginPath();
+        g.arc(0, 0, rr, startA, endA);
+        g.strokeStyle = k === 1 ? pal.ring[0] : pal.ring[1];
+        g.globalAlpha = site.archetype === 'citadel' ? (k === 1 ? 0.9 : 0.42) : (k === 1 ? 0.68 : 0.36);
+        g.lineWidth = site.archetype === 'citadel' ? (k === 1 ? 3.5 : 1.6) : (k === 1 ? 6.2 : 3.2);
+        g.stroke();
+      }
+      g.restore();
+    }
+
+    if (hasRing) drawRingHalf(false);
+
+    // 2. Sphere surface clipped
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.clip();
+
+    const lx = cx + Math.cos(sunAngle) * r * 0.36;
+    const ly = cy + Math.sin(sunAngle) * r * 0.36;
+    const baseGrad = g.createRadialGradient(lx, ly, r * 0.08, cx, cy, r * 1.18);
+    baseGrad.addColorStop(0, pal.hi);
+    baseGrad.addColorStop(0.52, pal.mid);
+    baseGrad.addColorStop(1, pal.base);
+    g.fillStyle = baseGrad;
+    g.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    // Archetype surface details
+    if (site.archetype.startsWith('ringed_')) {
+      g.save();
+      g.translate(cx, cy);
+      g.rotate(ringTilt);
+      for (let i = -5; i <= 5; i++) {
+        const by = (i / 5.5) * r;
+        const bh = (2.5 + rng() * 5);
+        g.fillStyle = i % 2 === 0 ? pal.hi : pal.base;
+        g.globalAlpha = 0.18 + rng() * 0.16;
+        g.fillRect(-r * 1.2, by, r * 2.4, bh);
+      }
+      // Storm oval
+      g.globalAlpha = 0.38;
+      g.fillStyle = pal.hi;
+      g.beginPath();
+      g.ellipse(r * 0.15, r * 0.22, r * 0.24, r * 0.11, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    } else if (site.archetype === 'volcanic') {
+      // Glowing magma fissures
+      g.strokeStyle = '#ff7b33';
+      g.lineWidth = 1.8;
+      for (let i = 0; i < 6; i++) {
+        let px = cx + (rng() - 0.5) * r * 1.1;
+        let py = cy + (rng() - 0.5) * r * 1.1;
+        g.beginPath();
+        g.moveTo(px, py);
+        for (let s = 0; s < 4; s++) {
+          px += (rng() - 0.5) * r * 0.55;
+          py += (rng() - 0.5) * r * 0.55;
+          g.lineTo(px, py);
+        }
+        g.globalAlpha = 0.72;
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    } else if (site.archetype === 'oceanic' || site.archetype === 'terrestrial' || site.archetype === 'boreal') {
+      // Continents / ice caps + swirling cloud arcs
+      for (let i = 0; i < 5; i++) {
+        g.fillStyle = site.archetype === 'boreal' ? '#d8f9ff' : pal.hi;
+        g.globalAlpha = site.archetype === 'terrestrial' ? 0.34 : 0.22;
+        g.beginPath();
+        g.ellipse(cx + (rng() - 0.5) * r, cy + (rng() - 0.5) * r, r * (0.22 + rng() * 0.28), r * (0.12 + rng() * 0.16), rng() * Math.PI, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.strokeStyle = 'rgba(230,250,255,0.42)';
+      g.lineWidth = 2.1;
+      for (let i = 0; i < 4; i++) {
+        g.beginPath();
+        g.arc(cx + (rng() - 0.5) * r * 0.5, cy + (rng() - 0.5) * r * 0.5, r * (0.35 + rng() * 0.35), rng() * 3, rng() * 3 + 1.5);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    } else if (site.archetype === 'ice' || site.archetype === 'crystal') {
+      g.strokeStyle = pal.hi;
+      g.lineWidth = 1.4;
+      for (let i = 0; i < 8; i++) {
+        g.globalAlpha = 0.35 + rng() * 0.3;
+        g.beginPath();
+        g.moveTo(cx + (rng() - 0.5) * r * 1.4, cy + (rng() - 0.5) * r * 1.4);
+        g.lineTo(cx + (rng() - 0.5) * r * 1.4, cy + (rng() - 0.5) * r * 1.4);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    } else if (site.archetype === 'ruin' || site.archetype === 'citadel') {
+      // Geometric illuminated circuit / monolith lines
+      g.strokeStyle = site.archetype === 'ruin' ? '#38e8d4' : '#ffd06b';
+      g.lineWidth = 1.5;
+      g.globalAlpha = 0.65;
+      g.beginPath();
+      g.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
+      g.stroke();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(cx + Math.cos(a) * r * 0.25, cy + Math.sin(a) * r * 0.25);
+        g.lineTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    } else if (site.archetype === 'nebula') {
+      for (let i = 0; i < 7; i++) {
+        const ng = g.createRadialGradient(
+          cx + (rng() - 0.5) * r, cy + (rng() - 0.5) * r, 2,
+          cx, cy, r * 0.9
+        );
+        ng.addColorStop(0, i % 2 === 0 ? 'rgba(56,232,212,0.5)' : 'rgba(255,208,107,0.45)');
+        ng.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = ng;
+        g.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+    } else {
+      // Craters for arid / silicate worlds
+      for (let i = 0; i < 8; i++) {
+        const cr = r * (0.09 + rng() * 0.14);
+        const crx = cx + (rng() - 0.5) * r * 1.15;
+        const cry = cy + (rng() - 0.5) * r * 1.15;
+        g.fillStyle = 'rgba(6, 12, 26, 0.28)';
+        g.beginPath();
+        g.arc(crx, cry, cr, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = 'rgba(255, 240, 220, 0.22)';
+        g.lineWidth = 1;
+        g.stroke();
+      }
+    }
+
+    // 3. Directional night-side shadow terminator (keeps sunlit 65% luminous)
+    const sx = cx - Math.cos(sunAngle) * r * 0.72;
+    const sy = cy - Math.sin(sunAngle) * r * 0.72;
+    const shade = g.createRadialGradient(
+      cx + Math.cos(sunAngle) * r * 0.48,
+      cy + Math.sin(sunAngle) * r * 0.48,
+      r * 0.35,
+      sx, sy, r * 1.55
+    );
+    shade.addColorStop(0, 'rgba(255,255,255,0.12)');
+    shade.addColorStop(0.66, 'rgba(6, 12, 28, 0.12)');
+    shade.addColorStop(1, 'rgba(3, 7, 18, 0.68)');
+    g.fillStyle = shade;
+    g.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    // 4. Crisp sunlit atmospheric limb rim
+    g.strokeStyle = pal.hi;
+    g.globalAlpha = 0.72;
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.arc(cx, cy, r - 1, sunAngle - 1.25, sunAngle + 1.25);
+    g.stroke();
+    g.restore();
+
+    if (hasRing) drawRingHalf(true);
+
+    return c;
+  }
+
+  // =========================================================================
+  // GAME STATE
+  // =========================================================================
+  const canvas = document.getElementById('spaceCanvas');
+  const ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimapCanvas');
+  const miniCtx = miniCanvas.getContext('2d');
+
+  const ui = {
+    hudSeed: document.getElementById('hudSeed'),
+    hudTimer: document.getElementById('hudTimer'),
+    fuelVal: document.getElementById('fuelVal'),
+    fuelBar: document.getElementById('fuelBar'),
+    hullVal: document.getElementById('hullVal'),
+    hullBar: document.getElementById('hullBar'),
+    sciVal: document.getElementById('sciVal'),
+    sciBar: document.getElementById('sciBar'),
+    sitesVal: document.getElementById('sitesVal'),
+    sitesPips: document.getElementById('sitesPips'),
+    muteBtn: document.getElementById('muteBtn'),
+    soundOnIcon: document.getElementById('soundOnIcon'),
+    soundOffIcon: document.getElementById('soundOffIcon'),
+    restartBtn: document.getElementById('restartBtn'),
+    logCount: document.getElementById('logCount'),
+    missionBanner: document.getElementById('missionBanner'),
+    logList: document.getElementById('logList'),
+    radarDist: document.getElementById('radarDist'),
+    compassTarget: document.getElementById('compassTarget'),
+    compassBearing: document.getElementById('compassBearing'),
+    ctxPrimary: document.getElementById('ctxPrimary'),
+    ctxSecondary: document.getElementById('ctxSecondary'),
+    ctxActionBtn: document.getElementById('ctxActionBtn'),
+    toast: document.getElementById('toast'),
+    startOverlay: document.getElementById('startOverlay'),
+    seedInput: document.getElementById('seedInput'),
+    startSectorMeta: document.getElementById('startSectorMeta'),
+    launchBtn: document.getElementById('launchBtn'),
+    randSeedBtn: document.getElementById('randSeedBtn'),
+    eventOverlay: document.getElementById('eventOverlay'),
+    eventKicker: document.getElementById('eventKicker'),
+    eventTitle: document.getElementById('eventTitle'),
+    eventDesc: document.getElementById('eventDesc'),
+    eventChoices: document.getElementById('eventChoices'),
+    endOverlay: document.getElementById('endOverlay'),
+    endKicker: document.getElementById('endKicker'),
+    endTitle: document.getElementById('endTitle'),
+    endSubtitle: document.getElementById('endSubtitle'),
+    endGradeBadge: document.getElementById('endGradeBadge'),
+    endGradeLetter: document.getElementById('endGradeLetter'),
+    endGradeLabel: document.getElementById('endGradeLabel'),
+    sumSci: document.getElementById('sumSci'),
+    sumFuel: document.getElementById('sumFuel'),
+    sumHull: document.getElementById('sumHull'),
+    sumTime: document.getElementById('sumTime'),
+    sumTotal: document.getElementById('sumTotal'),
+    endHighlights: document.getElementById('endHighlights'),
+    endSectorMeta: document.getElementById('endSectorMeta'),
+    playAgainBtn: document.getElementById('playAgainBtn'),
+    newSectorBtn: document.getElementById('newSectorBtn')
+  };
+
+  // Build 8 survey pips
+  for (let i = 0; i < TARGET_SITES; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'pip';
+    ui.sitesPips.appendChild(pip);
+  }
+
+  let state = null;
+  let keys = new Set();
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mouseScreen = { x: -999, y: -999 };
+  let hoveredSite = null;
+  let toastTimer = null;
+  let shotModeFrozen = false;
+
+  // Center offset: visually centers the playable map inside the open viewport (accounting for right Survey Log)
+  function mapCenterOffset() {
+    const logW = viewW <= 1120 ? 282 : 330;
+    return {
+      cx: (viewW - logW) * 0.5,
+      cy: viewH * 0.5 + 16
+    };
+  }
+
+  function showToast(msg) {
+    ui.toast.textContent = msg;
+    ui.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 2200);
+  }
+
+  // =========================================================================
+  // WORLD GENERATION (DETERMINISTIC BY SEED)
+  // =========================================================================
+  function sectorProfileForSeed(seed) {
+    const idx = Math.abs(seed - 1) % SECTOR_NAMES.length;
+    const difficulty = seed % 3 === 0 ? 'Deep Frontier' : seed % 2 === 0 ? 'Hazardous' : 'Standard';
+    const fuelMult = difficulty === 'Deep Frontier' ? 1.15 : difficulty === 'Hazardous' ? 1.08 : 1.0;
+    const sciMult = difficulty === 'Deep Frontier' ? 1.2 : difficulty === 'Hazardous' ? 1.1 : 1.0;
+    return { name: SECTOR_NAMES[idx], difficulty, fuelMult, sciMult };
+  }
+
+  function generateWorld(seed) {
+    const rng = mulberry32(seed * 7919 + 31);
+    const profile = sectorProfileForSeed(seed);
+
+    // Home station on inner orbit ring
+    const stationAngle = -2.35 + (rng() - 0.5) * 0.45;
+    const station = {
+      id: 'station',
+      name: 'Helios Anchorage',
+      kind: 'HOME STATION',
+      x: Math.cos(stationAngle) * ORBIT_RINGS[0],
+      y: Math.sin(stationAngle) * ORBIT_RINGS[0],
+      radius: 30,
+      orbitRadius: ORBIT_RINGS[0],
+      angle: stationAngle,
+      resupplyUsed: false
+    };
+
+    // Place 14 sites across the 4 orbit rings with generous spacing
+    const ringCounts = [2, 4, 4, 4]; // 14 sites total
+    const shuffled = [...SITE_TEMPLATES];
+    // Keep deterministic shuffle while preserving seed=1 scenic balance
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = shuffled[i];
+      shuffled[i] = shuffled[j];
+      shuffled[j] = tmp;
+    }
+
+    const sites = [];
+    let tplIdx = 0;
+    for (let rIdx = 0; rIdx < ORBIT_RINGS.length; rIdx++) {
+      const ringR = ORBIT_RINGS[rIdx];
+      const count = ringCounts[rIdx];
+      const baseAngle = rIdx === 0 ? stationAngle + 1.08 : rng() * Math.PI * 2;
+      const step = (Math.PI * 2) / (rIdx === 0 ? count + 1 : count);
+
+      for (let k = 0; k < count; k++) {
+        const tpl = shuffled[tplIdx++];
+        let angle = baseAngle + k * step + (rng() - 0.5) * step * 0.34;
+        let radialJitter = (rng() - 0.5) * 44;
+        let sx = Math.cos(angle) * (ringR + radialJitter);
+        let sy = Math.sin(angle) * (ringR + radialJitter);
+
+        // Enforce minimum distance from station and already placed sites
+        for (let attempt = 0; attempt < 16; attempt++) {
+          let ok = dist(sx, sy, station.x, station.y) > 210;
+          if (ok) {
+            for (const other of sites) {
+              if (dist(sx, sy, other.x, other.y) < 225) {
+                ok = false;
+                break;
+              }
+            }
+          }
+          if (ok) break;
+          angle += 0.24;
+          sx = Math.cos(angle) * (ringR + radialJitter);
+          sy = Math.sin(angle) * (ringR + radialJitter);
+        }
+
+        const scanFuel = Math.max(5, Math.round(tpl.scanFuel * profile.fuelMult));
+        const sciYield = Math.round(tpl.baseSci * profile.sciMult);
+        const hasEvent = rng() < 0.58;
+        const eventIdx = Math.floor(rng() * EVENT_DECK.length);
+
+        const site = {
+          id: `site-${tplIdx}`,
+          index: tplIdx,
+          name: tpl.name,
+          kind: tpl.kind,
+          archetype: tpl.archetype,
+          x: sx,
+          y: sy,
+          radius: tpl.radius,
+          orbitRadius: ringR,
+          scanFuel,
+          sciYield,
+          hazard: tpl.hazard,
+          fuelBonus: tpl.fuelBonus,
+          hullBonus: tpl.hullBonus,
+          finding: tpl.finding,
+          hasEvent,
+          eventIdx,
+          surveyed: false,
+          surveyTime: null,
+          sprite: null
+        };
+        site.sprite = createPlanetSprite(site, seed);
+        sites.push(site);
+      }
+    }
+
+    // Parallax star layers
+    const stars = [];
+    const starCounts = [190, 140, 85];
+    const starColors = ['#d8eeff', '#b6dcff', '#ffe4b8', '#9ff7ec', '#ffffff'];
+    for (let layer = 0; layer < 3; layer++) {
+      for (let i = 0; i < starCounts[layer]; i++) {
+        stars.push({
+          layer,
+          x: (rng() - 0.5) * 3400,
+          y: (rng() - 0.5) * 2600,
+          r: (layer === 0 ? 0.7 : layer === 1 ? 1.1 : 1.55) + rng() * 0.85,
+          alpha: 0.35 + rng() * 0.65,
+          phase: rng() * Math.PI * 2,
+          color: starColors[Math.floor(rng() * starColors.length)]
+        });
+      }
+    }
+
+    // Nebula cloud blobs (world space)
+    const nebulae = [];
+    const nebPalettes = [
+      'rgba(22, 152, 162, 0.22)',
+      'rgba(28, 80, 168, 0.22)',
+      'rgba(218, 134, 34, 0.14)',
+      'rgba(46, 198, 188, 0.16)',
+      'rgba(104, 52, 152, 0.16)'
+    ];
+    for (let i = 0; i < 16; i++) {
+      const a = rng() * Math.PI * 2;
+      const d = 140 + rng() * 1050;
+      nebulae.push({
+        x: Math.cos(a) * d,
+        y: Math.sin(a) * d,
+        rx: 240 + rng() * 340,
+        ry: 160 + rng() * 240,
+        rot: rng() * Math.PI,
+        color: nebPalettes[i % nebPalettes.length]
+      });
+    }
+
+    return {
+      seed,
+      profile,
+      mode: 'start', // 'start' | 'playing' | 'event' | 'won' | 'lost'
+      time: 0,
+      animTime: 3.4,
+      station,
+      sites,
+      stars,
+      nebulae,
+      ship: {
+        x: station.x + 68,
+        y: station.y - 26,
+        vx: 0,
+        vy: 0,
+        angle: -0.35,
+        thrusting: 0,
+        scanning: null // { site, progress }
+      },
+      camera: {
+        x: station.x + 170,
+        y: station.y + 40
+      },
+      waypoint: null, // { x, y, site? }
+      fuel: MAX_FUEL,
+      hull: MAX_HULL,
+      science: 0,
+      surveyedCount: 0,
+      logs: [],
+      particles: [],
+      routeTrail: [{ x: station.x, y: station.y }],
+      pendingEvent: null,
+      failReason: ''
+    };
+  }
+
+  function addLog(entry) {
+    state.logs.unshift({
+      time: formatTime(state.time),
+      ...entry
+    });
+    renderLog();
+  }
+
+  function initGame(seed, autoPlay = false) {
+    const cleanSeed = clamp(parseInt(seed, 10) || 1, 1, 9999);
+    state = generateWorld(cleanSeed);
+    shotModeFrozen = false;
+    document.body.classList.remove('shot-mode');
+
+    addLog({
+      site: 'Helios Anchorage',
+      tag: 'DEPARTURE',
+      type: 'station',
+      body: `Corvette RV-09 Albatross cleared for ${state.profile.name}. ${TOTAL_SITES} uncharted planetary sites detected on long-range astrometry.`,
+      deltas: []
+    });
+
+    ui.seedInput.value = String(cleanSeed);
+    document.querySelectorAll('.preset-btn[data-seed]').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.seed) === cleanSeed);
+    });
+    const bestSci = readBestScience();
+    ui.startSectorMeta.innerHTML = `Sector: <strong>${state.profile.name}</strong> &middot; ${state.profile.difficulty} &middot; 14 Sites<br>Best Science: <strong style="color:var(--amber-bright)">${bestSci.toLocaleString('en-US')} SCI</strong>`;
+
+    if (autoPlay) {
+      state.mode = 'playing';
+      ui.startOverlay.classList.add('hidden');
+      ui.eventOverlay.classList.add('hidden');
+      ui.endOverlay.classList.add('hidden');
+    } else {
+      state.mode = 'start';
+      ui.startOverlay.classList.remove('hidden');
+      ui.eventOverlay.classList.add('hidden');
+      ui.endOverlay.classList.add('hidden');
+    }
+
+    updateHud();
+    updateContextBar();
+  }
+
+  // =========================================================================
+  // DETERMINISTIC SCREENSHOT STATES (?shot=start|play|end&seed=1)
+  // =========================================================================
+  function applyShotState(shot, seed) {
+    initGame(seed, false);
+    shotModeFrozen = true;
+    document.body.classList.add('shot-mode');
+
+    if (shot === 'start') {
+      state.mode = 'start';
+      state.animTime = 4.2;
+      // Frame station + ship + Solis Prime + nearby planets cleanly around the Start modal
+      const nearest = [...state.sites].sort((a, b) => dist(a.x, a.y, state.station.x, state.station.y) - dist(b.x, b.y, state.station.x, state.station.y))[0];
+      state.ship.x = state.station.x + 62;
+      state.ship.y = state.station.y - 30;
+      state.ship.angle = Math.atan2(nearest.y - state.ship.y, nearest.x - state.ship.x);
+      state.camera.x = state.station.x + 322;
+      state.camera.y = state.station.y + 150;
+      updateHud();
+      updateContextBar();
+      return;
+    }
+
+    if (shot === 'play') {
+      state.mode = 'playing';
+      ui.startOverlay.classList.add('hidden');
+      state.time = 138; // 02:18
+      state.animTime = 18.4;
+
+      // Sort sites by distance from station and mark 4 as surveyed
+      const ordered = [...state.sites].sort((a, b) => dist(a.x, a.y, state.station.x, state.station.y) - dist(b.x, b.y, state.station.x, state.station.y));
+      const charted = ordered.slice(0, 4);
+      // Choose an eye-catching ringed planet as the active target the ship is arriving at
+      const target = ordered.find((s) => !charted.includes(s) && s.archetype.startsWith('ringed_')) || ordered[4];
+
+      state.logs = [];
+      state.logs.unshift({
+        time: '00:00',
+        site: 'Helios Anchorage',
+        tag: 'DEPARTURE',
+        type: 'station',
+        body: `Corvette RV-09 Albatross departed for ${state.profile.name}. Astrometric telemetry nominal.`,
+        deltas: []
+      });
+
+      const times = [28, 62, 94, 121];
+      let totalSci = 0;
+      state.routeTrail = [{ x: state.station.x, y: state.station.y }];
+      charted.forEach((s, idx) => {
+        s.surveyed = true;
+        s.surveyTime = times[idx];
+        state.routeTrail.push({ x: s.x, y: s.y });
+        const sci = s.sciYield + (idx === 2 ? 65 : 0);
+        totalSci += sci;
+        const deltas = [{ cls: 'delta-sci', text: `+${sci} SCI` }, { cls: 'delta-neg', text: `-${s.scanFuel} FUEL` }];
+        if (s.fuelBonus > 0) deltas.push({ cls: 'delta-pos', text: `+${s.fuelBonus} FUEL` });
+        if (idx === 1) deltas.push({ cls: 'delta-neg', text: '-12 HULL' });
+        state.logs.unshift({
+          time: formatTime(times[idx]),
+          site: s.name,
+          tag: s.kind,
+          type: idx === 1 ? 'event' : 'survey',
+          body: s.finding,
+          deltas
+        });
+      });
+
+      state.surveyedCount = 4;
+      state.science = totalSci;
+      state.fuel = 64;
+      state.hull = 88;
+
+      // Position ship smoothly approaching target planet inside orbital scan range, with vivid engine wake
+      const prev = charted[charted.length - 1];
+      const approachAngle = Math.atan2(target.y - prev.y, target.x - prev.x);
+      const orbitDist = target.radius + 54;
+      state.ship.x = target.x - Math.cos(approachAngle) * orbitDist;
+      state.ship.y = target.y - Math.sin(approachAngle) * orbitDist;
+      state.ship.angle = approachAngle;
+      state.ship.vx = Math.cos(approachAngle) * 115;
+      state.ship.vy = Math.sin(approachAngle) * 115;
+      state.ship.thrusting = 1;
+      state.routeTrail.push({ x: state.ship.x, y: state.ship.y });
+      state.waypoint = { x: target.x, y: target.y, site: target };
+
+      // Populate deterministic thruster trail particles behind ship
+      for (let i = 0; i < 34; i++) {
+        const back = 18 + i * 4.4;
+        const spread = Math.sin(i * 1.9) * (2.2 + i * 0.22);
+        const px = state.ship.x - Math.cos(approachAngle) * back - Math.sin(approachAngle) * spread;
+        const py = state.ship.y - Math.sin(approachAngle) * back + Math.cos(approachAngle) * spread;
+        state.particles.push({
+          x: px,
+          y: py,
+          vx: 0,
+          vy: 0,
+          life: 1 - i / 36,
+          maxLife: 1,
+          size: 4.5 - i * 0.09,
+          color: i < 12 ? '#6ff7ec' : i < 24 ? '#38e8d4' : '#f5a623'
+        });
+      }
+
+      // Frame camera so target planet, ship, thruster wake, Solis Prime, and neighboring sites are all cleanly composed
+      state.camera.x = lerp(state.ship.x, target.x, 0.25) - 65;
+      state.camera.y = lerp(state.ship.y, target.y, 0.25) - 48;
+
+      renderLog();
+      updateHud();
+      updateContextBar();
+      return;
+    }
+
+    if (shot === 'end') {
+      state.mode = 'won';
+      ui.startOverlay.classList.add('hidden');
+      state.time = 234; // 03:54
+      state.animTime = 32.0;
+
+      const ordered = [...state.sites].sort((a, b) => dist(a.x, a.y, state.station.x, state.station.y) - dist(b.x, b.y, state.station.x, state.station.y));
+      const charted = ordered.slice(0, 8);
+      state.logs = [];
+      state.routeTrail = [{ x: state.station.x, y: state.station.y }];
+      let totalSci = 0;
+
+      charted.forEach((s, idx) => {
+        s.surveyed = true;
+        s.surveyTime = 24 + idx * 25;
+        state.routeTrail.push({ x: s.x, y: s.y });
+        const bonus = idx === 2 ? 95 : idx === 5 ? 105 : 0;
+        const sci = s.sciYield + bonus;
+        totalSci += sci;
+        const deltas = [{ cls: 'delta-sci', text: `+${sci} SCI` }, { cls: 'delta-neg', text: `-${s.scanFuel} FUEL` }];
+        if (s.fuelBonus > 0) deltas.push({ cls: 'delta-pos', text: `+${s.fuelBonus} FUEL` });
+        state.logs.unshift({
+          time: formatTime(s.surveyTime),
+          site: s.name,
+          tag: s.kind,
+          type: bonus > 0 ? 'event' : 'survey',
+          body: s.finding,
+          deltas
+        });
+      });
+      state.routeTrail.push({ x: state.station.x, y: state.station.y });
+
+      state.logs.unshift({
+        time: formatTime(state.time),
+        site: 'Helios Anchorage',
+        tag: 'DOCKED',
+        type: 'station',
+        body: `All 8 priority sites charted in ${state.profile.name}. Cartographic telemetry uploaded to Helios Archive.`,
+        deltas: [{ cls: 'delta-pos', text: 'COMPLETE' }]
+      });
+
+      state.surveyedCount = 8;
+      state.science = totalSci;
+      state.fuel = 34;
+      state.hull = 84;
+      state.ship.x = state.station.x + 62;
+      state.ship.y = state.station.y - 30;
+      state.ship.angle = -2.4;
+      state.camera.x = state.station.x + 322;
+      state.camera.y = state.station.y + 150;
+
+      renderLog();
+      updateHud();
+      showEndScreen(true);
+    }
+  }
+
+  // =========================================================================
+  // HUD & SURVEY LOG RENDERING
+  // =========================================================================
+  function renderLog() {
+    ui.logCount.textContent = `${state.logs.length} ${state.logs.length === 1 ? 'ENTRY' : 'ENTRIES'}`;
+    ui.logList.innerHTML = state.logs.map((entry) => {
+      const cls = entry.type === 'event' ? 'event-entry' : entry.type === 'station' ? 'station-entry' : entry.type === 'warn' ? 'warn-entry' : '';
+      const deltasHtml = (entry.deltas || [])
+        .map((d) => `<span class="delta-pill ${d.cls}">${d.text}</span>`)
+        .join('');
+      return `
+        <article class="log-entry ${cls}">
+          <div class="log-entry-top">
+            <span class="log-site">${entry.site}</span>
+            <span class="log-tag">${entry.tag}</span>
+          </div>
+          <p class="log-body">${entry.body}</p>
+          <div class="log-meta">
+            <div class="delta-group">${deltasHtml}</div>
+            <span class="log-time">T+${entry.time}</span>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function updateHud() {
+    const fuelPct = clamp((state.fuel / MAX_FUEL) * 100, 0, 100);
+    const hullPct = clamp((state.hull / MAX_HULL) * 100, 0, 100);
+    const sciPct = clamp((state.science / 1600) * 100, 0, 100);
+
+    ui.hudSeed.textContent = `SEED ${String(state.seed).padStart(2, '0')}`;
+    ui.hudTimer.textContent = formatTime(state.time);
+
+    const fuelNum = Math.ceil(state.fuel);
+    const hullNum = Math.ceil(state.hull);
+    ui.fuelVal.textContent = `${fuelNum} / ${MAX_FUEL}`;
+    ui.fuelVal.classList.toggle('low', fuelNum <= 22);
+    ui.fuelBar.style.width = `${fuelPct}%`;
+    ui.fuelBar.classList.toggle('low', fuelNum <= 22);
+
+    ui.hullVal.textContent = `${hullNum} / ${MAX_HULL}`;
+    ui.hullVal.classList.toggle('low', hullNum <= 28);
+    ui.hullBar.style.width = `${hullPct}%`;
+    ui.hullBar.classList.toggle('low', hullNum <= 28);
+
+    ui.sciVal.textContent = String(Math.round(state.science));
+    ui.sciBar.style.width = `${sciPct}%`;
+
+    const readyHome = state.surveyedCount >= TARGET_SITES;
+    ui.sitesVal.textContent = `${state.surveyedCount} / ${TARGET_SITES}`;
+    ui.sitesVal.style.color = readyHome ? 'var(--amber-bright)' : 'var(--text-main)';
+    const pips = ui.sitesPips.children;
+    for (let i = 0; i < pips.length; i++) {
+      pips[i].classList.toggle('done', i < state.surveyedCount);
+      pips[i].classList.toggle('ready', readyHome);
+    }
+
+    if (state.mode === 'won') {
+      ui.missionBanner.classList.add('return-ready');
+      ui.missionBanner.textContent = 'Expedition complete! All planetary surveys archived at Helios Anchorage.';
+    } else if (state.mode === 'lost') {
+      ui.missionBanner.classList.remove('return-ready');
+      ui.missionBanner.textContent = 'Expedition lost. Review distress telemetry debrief.';
+    } else if (readyHome) {
+      ui.missionBanner.classList.add('return-ready');
+      ui.missionBanner.textContent = 'Objective reached (8/8). Return to Helios Anchorage to complete expedition!';
+    } else {
+      ui.missionBanner.classList.remove('return-ready');
+      const left = TARGET_SITES - state.surveyedCount;
+      ui.missionBanner.textContent = `Survey ${left} more planetary ${left === 1 ? 'site' : 'sites'}, then return to Helios Anchorage.`;
+    }
+  }
+
+  function findNearestObjective() {
+    if (state.surveyedCount >= TARGET_SITES) {
+      return {
+        target: state.station,
+        label: 'Home: Helios Anchorage',
+        d: dist(state.ship.x, state.ship.y, state.station.x, state.station.y)
+      };
+    }
+    let best = null;
+    let bestD = Infinity;
+    for (const s of state.sites) {
+      if (s.surveyed) continue;
+      const d = dist(state.ship.x, state.ship.y, s.x, s.y);
+      if (d < bestD) {
+        bestD = d;
+        best = s;
+      }
+    }
+    return best ? { target: best, label: `Nearest: ${best.name}`, d: bestD } : null;
+  }
+
+  function getInteractableBody() {
+    const dStation = dist(state.ship.x, state.ship.y, state.station.x, state.station.y);
+    if (dStation <= state.station.radius + 68) {
+      return { type: 'station', body: state.station, dist: dStation };
+    }
+    for (const s of state.sites) {
+      const d = dist(state.ship.x, state.ship.y, s.x, s.y);
+      if (d <= s.radius + 64) {
+        return { type: 'site', body: s, dist: d };
+      }
+    }
+    return null;
+  }
+
+  function updateContextBar() {
+    const near = getInteractableBody();
+    const btn = ui.ctxActionBtn;
+
+    if (near && near.type === 'site') {
+      const s = near.body;
+      const hazCls = s.hazard >= 3 ? 'hazard-high' : s.hazard === 2 ? 'hazard-med' : '';
+      const hazLbl = s.hazard >= 3 ? 'HIGH HAZARD' : s.hazard === 2 ? 'MED HAZARD' : 'LOW HAZARD';
+      ui.ctxPrimary.innerHTML = `<span>${s.name.toUpperCase()}</span><span class="ctx-badge">${s.kind}</span><span class="ctx-badge ${hazCls}">${hazLbl}</span>`;
+      if (s.surveyed) {
+        ui.ctxSecondary.innerHTML = `<strong>SURVEY COMPLETE</strong> &middot; Telemetry logged. Chart remaining sites across ${state.profile.name}.`;
+        btn.classList.add('hidden');
+      } else {
+        const bonusNote = s.fuelBonus > 0 ? ` &middot; Fuel siphon potential` : s.hullBonus > 0 ? ` &middot; Salvage alloys detected` : '';
+        ui.ctxSecondary.innerHTML = `In Orbital Lock &middot; Scan Cost: <strong>${s.scanFuel} Fuel</strong> &middot; Est. Yield: <strong>+${s.sciYield} Sci</strong>${bonusNote}`;
+        btn.textContent = `[SPACE] SURVEY SITE (-${s.scanFuel} FUEL)`;
+        btn.className = 'action-btn';
+      }
+      return;
+    }
+
+    if (near && near.type === 'station') {
+      ui.ctxPrimary.innerHTML = `<span>HELIOS ANCHORAGE</span><span class="ctx-badge">HOME STATION</span>`;
+      if (state.surveyedCount >= TARGET_SITES) {
+        ui.ctxSecondary.innerHTML = `Docking clamps aligned &middot; <strong>${state.surveyedCount}/${TARGET_SITES} sites charted</strong>. Upload data to complete mission!`;
+        btn.textContent = '[SPACE] DOCK & COMPLETE';
+        btn.className = 'action-btn amber';
+      } else if (!state.station.resupplyUsed && (state.fuel < 92 || state.hull < 95)) {
+        ui.ctxSecondary.innerHTML = `Survey ${TARGET_SITES - state.surveyedCount} more sites before finalizing. One-time emergency top-off available (+25 Fuel, +20 Hull).`;
+        btn.textContent = '[SPACE] EMERGENCY RESUPPLY';
+        btn.className = 'action-btn amber';
+      } else {
+        ui.ctxSecondary.innerHTML = `<span class="keycap">WASD</span> / <span class="keycap">ARROWS</span> Thrust &middot; <strong>CLICK</strong> Set Course &middot; <span class="keycap">SPACE</span> Survey &middot; <span class="keycap">SHIFT</span> Brake`;
+        btn.classList.add('hidden');
+      }
+      return;
+    }
+
+    // Hovering a site on the map
+    if (hoveredSite) {
+      const s = hoveredSite;
+      const d = dist(state.ship.x, state.ship.y, s.x, s.y);
+      const estFuel = Math.max(1, Math.round(d / 62));
+      const status = s.surveyed ? 'CHARTED' : `EST +${s.sciYield} SCI`;
+      ui.ctxPrimary.innerHTML = `<span>${s.name.toUpperCase()}</span><span class="ctx-badge">${s.kind}</span><span class="ctx-badge">${status}</span>`;
+      ui.ctxSecondary.innerHTML = `Distance: <strong>${Math.round(d)} AU</strong> &middot; Est. Transit: <strong>~${estFuel} Fuel</strong> &middot; Click to plot autopilot course`;
+      btn.classList.add('hidden');
+      return;
+    }
+
+    // Waypoint active or free flight
+    if (state.waypoint) {
+      const d = dist(state.ship.x, state.ship.y, state.waypoint.x, state.waypoint.y);
+      const lbl = state.waypoint.site ? state.waypoint.site.name.toUpperCase() : 'NAV WAYPOINT';
+      ui.ctxPrimary.innerHTML = `<span>AUTOPILOT: ${lbl}</span><span class="ctx-badge">${Math.round(d)} AU</span>`;
+      ui.ctxSecondary.innerHTML = `Course locked &middot; <span class="keycap">WASD</span> overrides autopilot &middot; <span class="keycap">SHIFT</span> Retro-brake`;
+      btn.classList.add('hidden');
+      return;
+    }
+
+    ui.ctxPrimary.innerHTML = `<span>RV-09 ALBATROSS</span><span class="ctx-badge">${state.profile.name.toUpperCase()}</span>`;
+    ui.ctxSecondary.innerHTML = `<span class="keycap">WASD</span> / <span class="keycap">ARROWS</span> Thrust &middot; <strong>CLICK</strong> Set Course &middot; <span class="keycap">SPACE</span> Survey / Dock &middot; <span class="keycap">SHIFT</span> Brake`;
+    btn.classList.add('hidden');
+  }
+
+  // =========================================================================
+  // SURVEY, EVENTS & MISSION RESOLUTION
+  // =========================================================================
+  function triggerInteract() {
+    if (state.mode !== 'playing' || state.ship.scanning) return;
+    AudioEngine.ensure();
+
+    const near = getInteractableBody();
+    if (!near) {
+      showToast('Approach a planet or Helios Anchorage to interact');
+      return;
+    }
+
+    if (near.type === 'station') {
+      if (state.surveyedCount >= TARGET_SITES) {
+        AudioEngine.playVictory();
+        addLog({
+          site: 'Helios Anchorage',
+          tag: 'DOCKED',
+          type: 'station',
+          body: `Mission complete! Uploaded ${state.surveyedCount} full planetary surveys from ${state.profile.name}.`,
+          deltas: [{ cls: 'delta-pos', text: 'COMPLETE' }]
+        });
+        showEndScreen(true);
+        return;
+      }
+      if (!state.station.resupplyUsed && (state.fuel < 92 || state.hull < 95)) {
+        state.station.resupplyUsed = true;
+        const addF = Math.min(MAX_FUEL - state.fuel, 25);
+        const addH = Math.min(MAX_HULL - state.hull, 20);
+        state.fuel = clamp(state.fuel + 25, 0, MAX_FUEL);
+        state.hull = clamp(state.hull + 20, 0, MAX_HULL);
+        AudioEngine.playScan();
+        addLog({
+          site: 'Helios Anchorage',
+          tag: 'RESUPPLY',
+          type: 'station',
+          body: 'Emergency orbital tender refueled RV-09 Albatross and sealed micrometeor hull scoring (1/1 used).',
+          deltas: [
+            ...(addF > 0 ? [{ cls: 'delta-pos', text: `+${Math.round(addF)} FUEL` }] : []),
+            ...(addH > 0 ? [{ cls: 'delta-pos', text: `+${Math.round(addH)} HULL` }] : [])
+          ]
+        });
+        showToast('Emergency resupply complete');
+        updateHud();
+        updateContextBar();
+      } else {
+        showToast(`Survey ${TARGET_SITES - state.surveyedCount} more sites before docking`);
+      }
+      return;
+    }
+
+    // Survey a planetary site
+    const site = near.body;
+    if (site.surveyed) {
+      showToast(`${site.name} already surveyed`);
+      return;
+    }
+    if (state.fuel < site.scanFuel) {
+      showToast(`Insufficient fuel (${site.scanFuel} required)`);
+      return;
+    }
+
+    AudioEngine.playScan();
+    state.ship.scanning = { site, progress: 0 };
+    state.waypoint = null;
+    showToast(`Scanning ${site.name}...`);
+  }
+
+  function completeSurvey(site) {
+    site.surveyed = true;
+    site.surveyTime = state.time;
+    state.surveyedCount += 1;
+    state.fuel = clamp(state.fuel - site.scanFuel, 0, MAX_FUEL);
+    state.science += site.sciYield;
+
+    const deltas = [
+      { cls: 'delta-sci', text: `+${site.sciYield} SCI` },
+      { cls: 'delta-neg', text: `-${site.scanFuel} FUEL` }
+    ];
+
+    if (site.fuelBonus > 0) {
+      state.fuel = clamp(state.fuel + site.fuelBonus, 0, MAX_FUEL);
+      deltas.push({ cls: 'delta-pos', text: `+${site.fuelBonus} FUEL` });
+    }
+    if (site.hullBonus > 0 && state.hull < MAX_HULL) {
+      state.hull = clamp(state.hull + site.hullBonus, 0, MAX_HULL);
+      deltas.push({ cls: 'delta-pos', text: `+${site.hullBonus} HULL` });
+    }
+
+    addLog({
+      site: site.name,
+      tag: site.kind,
+      type: 'survey',
+      body: site.finding,
+      deltas
+    });
+
+    // Check fuel depletion immediately before event
+    if (state.fuel <= 0.1) {
+      triggerLoss('Fuel reserves exhausted during orbital survey.');
+      return;
+    }
+
+    updateHud();
+    updateContextBar();
+
+    if (site.hasEvent) {
+      openEventModal(site, EVENT_DECK[site.eventIdx]);
+    } else if (state.surveyedCount === TARGET_SITES) {
+      showToast('8/8 sites charted! Return to Helios Anchorage');
+    }
+  }
+
+  function openEventModal(site, evt) {
+    state.mode = 'event';
+    state.pendingEvent = { site, evt };
+    AudioEngine.playEvent();
+
+    ui.eventKicker.textContent = `${site.name.toUpperCase()} · ${evt.kicker}`;
+    ui.eventTitle.textContent = evt.title;
+    ui.eventDesc.textContent = evt.desc;
+    ui.eventChoices.innerHTML = '';
+
+    evt.choices.forEach((choice) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.innerHTML = `
+        <div class="choice-main">
+          <div class="choice-title">${choice.title}</div>
+          <div class="choice-desc">${choice.desc}</div>
+        </div>
+        <div class="choice-effect">${choice.effect}</div>
+      `;
+      btn.addEventListener('click', () => resolveEventChoice(site, evt, choice));
+      ui.eventChoices.appendChild(btn);
+    });
+
+    ui.eventOverlay.classList.remove('hidden');
+  }
+
+  function resolveEventChoice(site, evt, choice) {
+    const res = choice.apply();
+    state.science += res.sci || 0;
+    state.fuel = clamp(state.fuel + (res.fuel || 0), 0, MAX_FUEL);
+    state.hull = clamp(state.hull + (res.hull || 0), 0, MAX_HULL);
+
+    const deltas = [];
+    if (res.sci) deltas.push({ cls: 'delta-sci', text: `+${res.sci} SCI` });
+    if (res.fuel > 0) deltas.push({ cls: 'delta-pos', text: `+${res.fuel} FUEL` });
+    if (res.fuel < 0) deltas.push({ cls: 'delta-neg', text: `${res.fuel} FUEL` });
+    if (res.hull > 0) deltas.push({ cls: 'delta-pos', text: `+${res.hull} HULL` });
+    if (res.hull < 0) deltas.push({ cls: 'delta-neg', text: `${res.hull} HULL` });
+
+    addLog({
+      site: site.name,
+      tag: evt.title.split(' ')[0],
+      type: res.hull < 0 ? 'warn' : 'event',
+      body: res.note,
+      deltas
+    });
+
+    ui.eventOverlay.classList.add('hidden');
+    state.pendingEvent = null;
+    state.mode = 'playing';
+
+    if (state.hull <= 0) {
+      triggerLoss(`Hull breached at ${site.name} during ${evt.title.toLowerCase()}.`);
+      return;
+    }
+    if (state.fuel <= 0.1) {
+      triggerLoss(`Fuel depleted leaving ${site.name}.`);
+      return;
+    }
+
+    AudioEngine.playWaypoint();
+    updateHud();
+    updateContextBar();
+    if (state.surveyedCount === TARGET_SITES) {
+      showToast('8/8 sites charted! Return to Helios Anchorage');
+    }
+  }
+
+  function triggerLoss(reason) {
+    state.mode = 'lost';
+    state.failReason = reason;
+    AudioEngine.setThrust(0);
+    AudioEngine.playFail();
+    addLog({
+      site: 'RV-09 Albatross',
+      tag: 'DISTRESS',
+      type: 'warn',
+      body: reason,
+      deltas: [{ cls: 'delta-neg', text: 'LOST' }]
+    });
+    updateHud();
+    showEndScreen(false);
+  }
+
+  function showEndScreen(won) {
+    state.mode = won ? 'won' : 'lost';
+    AudioEngine.setThrust(0);
+
+    const sciScore = Math.round(state.science);
+    const bestInfo = shotModeFrozen
+      ? { best: Math.max(readBestScience(), sciScore), isNew: false }
+      : saveBestScience(sciScore);
+    const fuelBonus = won ? Math.round(state.fuel * 5) : 0;
+    const hullBonus = won ? Math.round(state.hull * 4) : 0;
+    const extraSitesBonus = won && state.surveyedCount > TARGET_SITES ? (state.surveyedCount - TARGET_SITES) * 140 : 0;
+    const timeBonus = won ? Math.max(0, Math.round((420 - state.time) * 1.4)) + extraSitesBonus : 0;
+    const total = sciScore + fuelBonus + hullBonus + timeBonus;
+
+    let grade = 'F';
+    let gradeDesc = 'LOST';
+    if (won) {
+      if (total >= 2150) { grade = 'S'; gradeDesc = 'MASTER'; }
+      else if (total >= 1800) { grade = 'A'; gradeDesc = 'VETERAN'; }
+      else if (total >= 1450) { grade = 'B'; gradeDesc = 'SURVEYOR'; }
+      else { grade = 'C'; gradeDesc = 'SCOUT'; }
+    }
+
+    ui.endKicker.textContent = won
+      ? `EXPEDITION DEBRIEF · ${state.profile.name.toUpperCase()}`
+      : `DISTRESS TELEMETRY · ${state.profile.name.toUpperCase()}`;
+    ui.endTitle.innerHTML = won ? 'MISSION <span>COMPLETE</span>' : 'EXPEDITION <span style="color:var(--coral)">LOST</span>';
+    ui.endSubtitle.textContent = won
+      ? `RV-09 Albatross docked at Helios Anchorage with ${state.surveyedCount} full planetary surveys archived.`
+      : state.failReason || 'Survey vessel lost propulsion before reaching Helios Anchorage.';
+
+    ui.endGradeBadge.classList.toggle('fail', !won);
+    ui.endGradeLetter.textContent = grade;
+    ui.endGradeLabel.textContent = gradeDesc;
+
+    ui.sumSci.textContent = String(sciScore);
+    ui.sumFuel.textContent = `+${fuelBonus}`;
+    ui.sumHull.textContent = `+${hullBonus}`;
+    ui.sumTime.textContent = `+${timeBonus}`;
+    ui.sumTotal.textContent = total.toLocaleString('en-US');
+
+    const surveyed = state.sites.filter((s) => s.surveyed).sort((a, b) => b.sciYield - a.sciYield);
+    const topSites = surveyed.slice(0, 3);
+    ui.endHighlights.innerHTML = topSites.length
+      ? topSites.map((s) => `<li><span>${s.name}</span> (${s.kind}) — ${s.finding}</li>`).join('')
+      : '<li>No planetary sites surveyed before mission termination.</li>';
+
+    const recTag = bestInfo.isNew ? ' <strong style="color:var(--amber-bright)">NEW BEST</strong>' : '';
+    ui.endSectorMeta.innerHTML = `Seed #${String(state.seed).padStart(2, '0')} &middot; ${state.surveyedCount}/${TARGET_SITES} Sites &middot; ${formatTime(state.time)}<br>Best Science: <strong style="color:var(--amber-bright)">${bestInfo.best.toLocaleString('en-US')} SCI</strong>${recTag}`;
+    ui.endOverlay.classList.remove('hidden');
+  }
+
+  // =========================================================================
+  // PHYSICS & SIMULATION LOOP
+  // =========================================================================
+  let trailSampleTimer = 0;
+
+  function stepSimulation(dt) {
+    state.animTime += dt;
+
+    if (state.mode !== 'playing' || shotModeFrozen) {
+      AudioEngine.setThrust(0);
+      return;
+    }
+
+    state.time += dt;
+    const ship = state.ship;
+
+    // Active orbital scan animation
+    if (ship.scanning) {
+      ship.vx *= Math.exp(-4.5 * dt);
+      ship.vy *= Math.exp(-4.5 * dt);
+      ship.x += ship.vx * dt;
+      ship.y += ship.vy * dt;
+      ship.thrusting = 0;
+      AudioEngine.setThrust(0);
+      ship.scanning.progress += dt / 0.85;
+      if (ship.scanning.progress >= 1) {
+        const doneSite = ship.scanning.site;
+        ship.scanning = null;
+        completeSurvey(doneSite);
+      }
+      return;
+    }
+
+    // Manual directional input (WASD / Arrows)
+    let ax = 0;
+    let ay = 0;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) ay -= 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) ay += 1;
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) ax -= 1;
+    if (keys.has('KeyD') || keys.has('ArrowRight')) ax += 1;
+
+    const braking = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const manualInput = ax !== 0 || ay !== 0;
+
+    if (manualInput) {
+      state.waypoint = null;
+      const len = Math.hypot(ax, ay);
+      ax /= len;
+      ay /= len;
+    } else if (state.waypoint && !braking) {
+      // Smooth PD autopilot toward clicked waypoint or site orbit
+      const dx = state.waypoint.x - ship.x;
+      const dy = state.waypoint.y - ship.y;
+      const d = Math.hypot(dx, dy);
+      const stopRadius = state.waypoint.site ? state.waypoint.site.radius + 46 : 16;
+
+      if (d <= stopRadius) {
+        ship.vx *= Math.exp(-3.6 * dt);
+        ship.vy *= Math.exp(-3.6 * dt);
+        if (Math.hypot(ship.vx, ship.vy) < 18) {
+          state.waypoint = null;
+        }
+      } else {
+        const desiredSpeed = clamp((d - stopRadius) * 1.45, 45, MAX_SPEED * 0.92);
+        const dvx = (dx / d) * desiredSpeed - ship.vx;
+        const dvy = (dy / d) * desiredSpeed - ship.vy;
+        const dlen = Math.hypot(dvx, dvy);
+        if (dlen > 10) {
+          const throttle = clamp(dlen / 120, 0.28, 1);
+          ax = (dvx / dlen) * throttle;
+          ay = (dvy / dlen) * throttle;
+        }
+      }
+    }
+
+    // Apply thrust & burn fuel
+    const thrustMag = Math.min(1, Math.hypot(ax, ay));
+    if (thrustMag > 0.04 && state.fuel > 0) {
+      ship.vx += ax * THRUST_ACCEL * dt;
+      ship.vy += ay * THRUST_ACCEL * dt;
+      ship.thrusting = thrustMag;
+
+      const burn = thrustMag * FUEL_PER_THRUST_SEC * dt * state.profile.fuelMult;
+      state.fuel = Math.max(0, state.fuel - burn);
+
+      // Rotate smoothly toward thrust heading
+      const targetAngle = Math.atan2(ay, ax);
+      let diff = targetAngle - ship.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      ship.angle += diff * Math.min(1, dt * 8.5);
+
+      // Spawn engine exhaust particles
+      const nozzleX = ship.x - Math.cos(ship.angle) * 17;
+      const nozzleY = ship.y - Math.sin(ship.angle) * 17;
+      for (let i = 0; i < 2; i++) {
+        const spread = (Math.random() - 0.5) * 0.45;
+        const spd = 75 + Math.random() * 75;
+        state.particles.push({
+          x: nozzleX + (Math.random() - 0.5) * 3,
+          y: nozzleY + (Math.random() - 0.5) * 3,
+          vx: -Math.cos(ship.angle + spread) * spd + ship.vx * 0.25,
+          vy: -Math.sin(ship.angle + spread) * spd + ship.vy * 0.25,
+          life: 0.48 + Math.random() * 0.25,
+          maxLife: 0.72,
+          size: 2.2 + Math.random() * 2.5,
+          color: Math.random() > 0.35 ? '#38e8d4' : '#ffd06b'
+        });
+      }
+      AudioEngine.setThrust(thrustMag);
+    } else {
+      ship.thrusting = 0;
+      AudioEngine.setThrust(0);
+    }
+
+    // Smooth inertial drag / retro-brake
+    const drag = braking ? BRAKE_RATE : DRAG_RATE;
+    ship.vx *= Math.exp(-drag * dt);
+    ship.vy *= Math.exp(-drag * dt);
+
+    const speed = Math.hypot(ship.vx, ship.vy);
+    if (speed > MAX_SPEED) {
+      ship.vx = (ship.vx / speed) * MAX_SPEED;
+      ship.vy = (ship.vy / speed) * MAX_SPEED;
+    }
+
+    ship.x += ship.vx * dt;
+    ship.y += ship.vy * dt;
+
+    // Gentle sector boundary containment
+    const rFromCore = Math.hypot(ship.x, ship.y);
+    if (rFromCore > WORLD_RADIUS) {
+      const pull = (rFromCore - WORLD_RADIUS) * 0.9;
+      ship.x -= (ship.x / rFromCore) * pull;
+      ship.y -= (ship.y / rFromCore) * pull;
+      ship.vx *= 0.85;
+      ship.vy *= 0.85;
+    }
+
+    // Soft stellar corona heat if flying directly into central star
+    if (rFromCore < 108) {
+      const nx = ship.x / (rFromCore || 1);
+      const ny = ship.y / (rFromCore || 1);
+      ship.vx += nx * 240 * dt;
+      ship.vy += ny * 240 * dt;
+      state.hull = Math.max(0, state.hull - 14 * dt);
+      if (state.hull <= 0) {
+        triggerLoss('Thermal hull failure inside Solis Prime corona.');
+        return;
+      }
+    }
+
+    // Record flight path breadcrumb trail
+    trailSampleTimer += dt;
+    if (trailSampleTimer > 0.35) {
+      trailSampleTimer = 0;
+      const last = state.routeTrail[state.routeTrail.length - 1];
+      if (!last || dist(last.x, last.y, ship.x, ship.y) > 26) {
+        state.routeTrail.push({ x: ship.x, y: ship.y });
+        if (state.routeTrail.length > 260) state.routeTrail.shift();
+      }
+    }
+
+    // Update exhaust particles
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    // Smooth camera follow with slight look-ahead
+    const targetCamX = ship.x + ship.vx * 0.22;
+    const targetCamY = ship.y + ship.vy * 0.22;
+    state.camera.x = lerp(state.camera.x, targetCamX, Math.min(1, dt * 4.8));
+    state.camera.y = lerp(state.camera.y, targetCamY, Math.min(1, dt * 4.8));
+
+    // Check stranded out of fuel (only when nearly stopped and not inside station docking range)
+    if (state.fuel <= 0.05 && speed < 14) {
+      const near = getInteractableBody();
+      const canDock = near && near.type === 'station' && (state.surveyedCount >= TARGET_SITES || !state.station.resupplyUsed);
+      if (!canDock) {
+        triggerLoss('Fuel tanks depleted in deep space; RV-09 Albatross adrift.');
+        return;
+      }
+    }
+
+    updateHud();
+    updateContextBar();
+  }
+
+  // =========================================================================
+  // MAIN CANVAS RENDERER
+  // =========================================================================
+  function worldToScreen(wx, wy) {
+    const off = mapCenterOffset();
+    return {
+      x: (wx - state.camera.x) * WORLD_ZOOM + off.cx,
+      y: (wy - state.camera.y) * WORLD_ZOOM + off.cy
+    };
+  }
+
+  function screenToWorld(sx, sy) {
+    const off = mapCenterOffset();
+    return {
+      x: (sx - off.cx) / WORLD_ZOOM + state.camera.x,
+      y: (sy - off.cy) / WORLD_ZOOM + state.camera.y
+    };
+  }
+
+  function renderMainCanvas() {
+    const w = viewW;
+    const h = viewH;
+    const t = state.animTime;
+    const off = mapCenterOffset();
+
+    // 1. Deep-space navy backdrop gradient
+    const bg = ctx.createRadialGradient(off.cx, off.cy, 60, off.cx, off.cy, Math.max(w, h) * 0.9);
+    bg.addColorStop(0, '#0a1733');
+    bg.addColorStop(0.55, '#060e22');
+    bg.addColorStop(1, '#030713');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Multi-layer parallax starfield
+    const parallaxFactors = [0.16, 0.36, 0.62];
+    for (const st of state.stars) {
+      const pf = parallaxFactors[st.layer];
+      let sx = ((st.x - state.camera.x * pf) % 2200 + 2200) % 2200 - 400;
+      let sy = ((st.y - state.camera.y * pf) % 1600 + 1600) % 1600 - 300;
+      if (sx < -10 || sx > w + 10 || sy < -10 || sy > h + 10) continue;
+      const twinkle = 0.68 + 0.32 * Math.sin(t * (1.2 + st.layer * 0.7) + st.phase);
+      ctx.globalAlpha = st.alpha * twinkle;
+      ctx.fillStyle = st.color;
+      ctx.beginPath();
+      ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // World-space transform
+    ctx.save();
+    ctx.translate(off.cx, off.cy);
+    ctx.scale(WORLD_ZOOM, WORLD_ZOOM);
+    ctx.translate(-state.camera.x, -state.camera.y);
+
+    // 3. Nebula gradients in world space
+    for (const neb of state.nebulae) {
+      ctx.save();
+      ctx.translate(neb.x, neb.y);
+      ctx.rotate(neb.rot);
+      ctx.scale(1, neb.ry / neb.rx);
+      const ng = ctx.createRadialGradient(0, 0, neb.rx * 0.08, 0, 0, neb.rx);
+      ng.addColorStop(0, neb.color);
+      ng.addColorStop(0.6, neb.color.replace(/[\d.]+\)$/, '0.04)'));
+      ng.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ng;
+      ctx.beginPath();
+      ctx.arc(0, 0, neb.rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Astrometric radial guide lines & orbital rings around central star (0, 0)
+    ctx.strokeStyle = 'rgba(56, 232, 212, 0.065)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 140, Math.sin(a) * 140);
+      ctx.lineTo(Math.cos(a) * WORLD_RADIUS, Math.sin(a) * WORLD_RADIUS);
+      ctx.stroke();
+    }
+
+    ORBIT_RINGS.forEach((rr, idx) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, rr, 0, Math.PI * 2);
+      ctx.strokeStyle = idx === 0 ? 'rgba(245, 166, 35, 0.18)' : 'rgba(56, 232, 212, 0.14)';
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash(idx % 2 === 0 ? [8, 8] : [3, 9]);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Outer sector perimeter
+    ctx.beginPath();
+    ctx.arc(0, 0, WORLD_RADIUS, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(245, 166, 35, 0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 5. Central star Solis Prime
+    const sunHalo = ctx.createRadialGradient(0, 0, 12, 0, 0, 165);
+    sunHalo.addColorStop(0, 'rgba(255, 248, 224, 1)');
+    sunHalo.addColorStop(0.24, 'rgba(255, 198, 92, 0.85)');
+    sunHalo.addColorStop(0.55, 'rgba(245, 146, 35, 0.22)');
+    sunHalo.addColorStop(1, 'rgba(56, 232, 212, 0)');
+    ctx.fillStyle = sunHalo;
+    ctx.beginPath();
+    ctx.arc(0, 0, 165, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fff9e6';
+    ctx.beginPath();
+    ctx.arc(0, 0, 42, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Label Solis Prime
+    ctx.font = '700 10px ' + getComputedStyle(document.body).getPropertyValue('--font-mono');
+    ctx.fillStyle = 'rgba(255, 218, 138, 0.72)';
+    ctx.textAlign = 'center';
+    ctx.fillText('SOLIS PRIME', 0, 66);
+
+    // 6. Recorded flight route trail
+    if (state.routeTrail.length > 1) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(state.routeTrail[0].x, state.routeTrail[0].y);
+      for (let i = 1; i < state.routeTrail.length; i++) {
+        ctx.lineTo(state.routeTrail[i].x, state.routeTrail[i].y);
+      }
+      ctx.strokeStyle = 'rgba(56, 232, 212, 0.24)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 6]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. Plotted autopilot course vector
+    if (state.waypoint) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(state.ship.x, state.ship.y);
+      ctx.lineTo(state.waypoint.x, state.waypoint.y);
+      ctx.strokeStyle = 'rgba(56, 232, 212, 0.78)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 7]);
+      ctx.lineDashOffset = -t * 28;
+      ctx.stroke();
+
+      // Target reticle
+      ctx.setLineDash([]);
+      const wr = state.waypoint.site ? state.waypoint.site.radius + 16 : 12;
+      ctx.strokeStyle = '#ffd06b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(state.waypoint.x, state.waypoint.y, wr + Math.sin(t * 4) * 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 8. Home Station: Helios Anchorage
+    drawStation(state.station, t);
+
+    // 9. Planetary Survey Sites
+    const nearBody = getInteractableBody();
+    const nearestObj = findNearestObjective();
+    const nearestUnsurveyed = nearestObj && nearestObj.target !== state.station ? nearestObj.target : null;
+    for (const s of state.sites) {
+      const isNear = nearBody && nearBody.body === s;
+      const isHover = hoveredSite === s;
+      const isNearest = nearestUnsurveyed === s;
+      drawSite(s, t, isNear, isHover, isNearest);
+    }
+
+    // 10. Thruster exhaust particles
+    for (const p of state.particles) {
+      const alpha = clamp(p.life / p.maxLife, 0, 1);
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(0.8, p.size * alpha), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 11. Active Orbital Scan Wave
+    if (state.ship.scanning) {
+      const sc = state.ship.scanning;
+      const waveR = lerp(sc.site.radius * 0.9, sc.site.radius + 78, sc.progress);
+      ctx.save();
+      ctx.strokeStyle = '#38e8d4';
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = 1 - sc.progress * 0.75;
+      ctx.beginPath();
+      ctx.arc(sc.site.x, sc.site.y, waveR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Beam cone from ship to planet
+      ctx.beginPath();
+      ctx.moveTo(state.ship.x, state.ship.y);
+      ctx.lineTo(sc.site.x, sc.site.y);
+      ctx.strokeStyle = 'rgba(56, 232, 212, 0.45)';
+      ctx.lineWidth = 8 * (1 - sc.progress * 0.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 12. Player Survey Ship (RV-09 Albatross)
+    drawShip(state.ship, t);
+
+    ctx.restore();
+
+    // 13. Subtle edge indicator pointer toward nearest objective if off-screen
+    drawOffscreenPointer(t);
+  }
+
+  function drawStation(st, t) {
+    const ready = state.surveyedCount >= TARGET_SITES;
+    ctx.save();
+    ctx.translate(st.x, st.y);
+
+    // Beacon glow
+    const glow = ctx.createRadialGradient(0, 0, 8, 0, 0, 72);
+    glow.addColorStop(0, ready ? 'rgba(245, 166, 35, 0.45)' : 'rgba(56, 232, 212, 0.34)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 72, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pulsing docking ring
+    ctx.beginPath();
+    ctx.arc(0, 0, st.radius + 22 + Math.sin(t * 2.8) * 3, 0, Math.PI * 2);
+    ctx.strokeStyle = ready ? 'rgba(255, 208, 107, 0.72)' : 'rgba(56, 232, 212, 0.35)';
+    ctx.lineWidth = ready ? 2.2 : 1.3;
+    ctx.setLineDash([6, 6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Rotating octagonal hub + solar wings
+    ctx.save();
+    ctx.rotate(t * 0.25);
+    ctx.strokeStyle = '#9fdff7';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const rx = Math.cos(a) * 20;
+      const ry = Math.sin(a) * 20;
+      if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#0e203e';
+    ctx.fill();
+    ctx.stroke();
+
+    // Four docking pylons
+    ctx.strokeStyle = '#38e8d4';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 18, Math.sin(a) * 18);
+      ctx.lineTo(Math.cos(a) * 30, Math.sin(a) * 30);
+      ctx.stroke();
+    }
+
+    // Core beacon
+    ctx.fillStyle = ready ? '#ffd06b' : '#38e8d4';
+    ctx.beginPath();
+    ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Label
+    ctx.font = '800 12px system-ui, sans-serif';
+    ctx.fillStyle = '#ffd06b';
+    ctx.textAlign = 'center';
+    ctx.fillText('HELIOS ANCHORAGE', 0, st.radius + 42);
+    ctx.font = '700 10px ui-monospace, monospace';
+    ctx.fillStyle = ready ? '#ffd06b' : '#8ea4c8';
+    const subLabel = state.mode === 'won' ? 'EXPEDITION COMPLETE' : ready ? 'RETURN TO DOCK' : 'HOME STATION';
+    ctx.fillText(subLabel, 0, st.radius + 56);
+
+    ctx.restore();
+  }
+
+  function drawSite(s, t, isNear, isHover, isNearest = false) {
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    // Subtle pulsing beacon ring on nearest unsurveyed site
+    if (isNearest && !s.surveyed) {
+      const pulse = (t * 0.65) % 1;
+      const pulseR = s.radius + 14 + pulse * 30;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 208, 107, ${(1 - pulse) * 0.56})`;
+      ctx.lineWidth = 2.0 - pulse * 0.8;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Orbital lock ring when player is near or hovering
+    if (isNear || isHover) {
+      const ringR = s.radius + 22 + (isNear ? Math.sin(t * 5) * 2.5 : 0);
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = s.surveyed ? 'rgba(56, 232, 212, 0.45)' : '#38e8d4';
+      ctx.lineWidth = isNear ? 2.2 : 1.4;
+      ctx.setLineDash([8, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Corner bracket ticks when in orbital range
+      if (isNear && !s.surveyed) {
+        ctx.strokeStyle = '#ffd06b';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 4; i++) {
+          const a = i * (Math.PI / 2) + 0.35 + t * 0.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, ringR + 8, a, a + 0.45);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Surveyed marker halo
+    if (s.surveyed) {
+      ctx.beginPath();
+      ctx.arc(0, 0, s.radius + 11, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(56, 232, 212, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    } else {
+      // Subtle amber discovery ping dot on rim
+      const pa = t * 0.9 + s.index;
+      ctx.fillStyle = 'rgba(255, 208, 107, 0.85)';
+      ctx.beginPath();
+      ctx.arc(Math.cos(pa) * (s.radius + 11), Math.sin(pa) * (s.radius + 11), 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Procedural planet sprite
+    ctx.drawImage(s.sprite, -s.sprite.width / 2, -s.sprite.height / 2);
+
+    // Crisp planet label underneath (always clears orbital lock ring)
+    const labelY = s.radius + (isNear ? 42 : s.archetype.startsWith('ringed_') ? 30 : 25);
+    ctx.textAlign = 'center';
+    ctx.font = '700 12px system-ui, sans-serif';
+    ctx.fillStyle = s.surveyed ? '#8cb8c4' : '#eaf4ff';
+    ctx.fillText(s.name, 0, labelY);
+
+    ctx.font = '700 9.5px ui-monospace, monospace';
+    ctx.fillStyle = s.surveyed ? '#38e8d4' : '#f5a623';
+    ctx.fillText(s.surveyed ? 'CHARTED' : `${s.kind} · +${s.sciYield} SCI`, 0, labelY + 13);
+
+    ctx.restore();
+  }
+
+  function drawShip(ship, t) {
+    ctx.save();
+    ctx.translate(ship.x, ship.y);
+    ctx.rotate(ship.angle);
+
+    // Thruster flame cone
+    if (ship.thrusting > 0.05) {
+      const fl = 14 + ship.thrusting * 18 + Math.sin(t * 42) * 3;
+      const flame = ctx.createLinearGradient(-15, 0, -15 - fl, 0);
+      flame.addColorStop(0, '#ffffff');
+      flame.addColorStop(0.32, '#5cf5e6');
+      flame.addColorStop(0.75, '#f5a623');
+      flame.addColorStop(1, 'rgba(245, 166, 35, 0)');
+      ctx.fillStyle = flame;
+      ctx.beginPath();
+      ctx.moveTo(-14, -4.2);
+      ctx.lineTo(-14 - fl, 0);
+      ctx.lineTo(-14, 4.2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Subtle vessel telemetry aura
+    ctx.strokeStyle = 'rgba(56, 232, 212, 0.24)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, 23, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Side sensor wings
+    ctx.fillStyle = '#18345e';
+    ctx.strokeStyle = '#6ec8e8';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(4, -5);
+    ctx.lineTo(-9, -15);
+    ctx.lineTo(-15, -13);
+    ctx.lineTo(-11, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(4, 5);
+    ctx.lineTo(-9, 15);
+    ctx.lineTo(-15, 13);
+    ctx.lineTo(-11, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Main survey corvette hull
+    ctx.fillStyle = '#e5f2ff';
+    ctx.strokeStyle = '#38e8d4';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(19, 0);
+    ctx.lineTo(4, -7.2);
+    ctx.lineTo(-13, -5.5);
+    ctx.lineTo(-16, 0);
+    ctx.lineTo(-13, 5.5);
+    ctx.lineTo(4, 7.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Amber mission stripe & glowing teal canopy
+    ctx.fillStyle = '#f5a623';
+    ctx.fillRect(-7, -2.1, 7, 4.2);
+
+    ctx.fillStyle = '#38e8d4';
+    ctx.beginPath();
+    ctx.ellipse(6.5, 0, 4.8, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawOffscreenPointer(t) {
+    const obj = findNearestObjective();
+    if (!obj) return;
+    const sc = worldToScreen(obj.target.x, obj.target.y);
+    const logW = viewW <= 1120 ? 282 : 330;
+    const minX = 36;
+    const maxX = viewW - logW - 36;
+    const minY = 104;
+    const maxY = viewH - 92;
+
+    if (sc.x >= minX && sc.x <= maxX && sc.y >= minY && sc.y <= maxY) return;
+
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    const ang = Math.atan2(sc.y - cy, sc.x - cx);
+    const px = clamp(sc.x, minX, maxX);
+    const py = clamp(sc.y, minY, maxY);
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(ang);
+    ctx.fillStyle = state.surveyedCount >= TARGET_SITES ? '#ffd06b' : '#38e8d4';
+    ctx.globalAlpha = 0.72 + Math.sin(t * 5) * 0.22;
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(-7, -6);
+    ctx.lineTo(-4, 0);
+    ctx.lineTo(-7, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // MINIMAP & COMPASS RENDERER
+  // =========================================================================
+  function renderMinimap() {
+    const w = miniCanvas.width;
+    const h = miniCanvas.height;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const scale = (Math.min(w, h) * 0.44) / WORLD_RADIUS;
+
+    miniCtx.clearRect(0, 0, w, h);
+
+    // Radar sweep rings
+    miniCtx.strokeStyle = 'rgba(56, 232, 212, 0.14)';
+    miniCtx.lineWidth = 1.4;
+    ORBIT_RINGS.forEach((rr) => {
+      miniCtx.beginPath();
+      miniCtx.arc(cx, cy, rr * scale, 0, Math.PI * 2);
+      miniCtx.stroke();
+    });
+
+    // Crosshairs
+    miniCtx.strokeStyle = 'rgba(56, 232, 212, 0.1)';
+    miniCtx.beginPath();
+    miniCtx.moveTo(cx, 12);
+    miniCtx.lineTo(cx, h - 12);
+    miniCtx.moveTo(12, cy);
+    miniCtx.lineTo(w - 12, cy);
+    miniCtx.stroke();
+
+    // Central star
+    miniCtx.fillStyle = '#ffd06b';
+    miniCtx.beginPath();
+    miniCtx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+    miniCtx.fill();
+
+    // Route trail on radar
+    if (state.routeTrail.length > 1) {
+      miniCtx.beginPath();
+      miniCtx.moveTo(cx + state.routeTrail[0].x * scale, cy + state.routeTrail[0].y * scale);
+      for (let i = 1; i < state.routeTrail.length; i++) {
+        miniCtx.lineTo(cx + state.routeTrail[i].x * scale, cy + state.routeTrail[i].y * scale);
+      }
+      miniCtx.strokeStyle = 'rgba(56, 232, 212, 0.32)';
+      miniCtx.lineWidth = 2;
+      miniCtx.stroke();
+    }
+
+    // Waypoint line
+    if (state.waypoint) {
+      miniCtx.beginPath();
+      miniCtx.moveTo(cx + state.ship.x * scale, cy + state.ship.y * scale);
+      miniCtx.lineTo(cx + state.waypoint.x * scale, cy + state.waypoint.y * scale);
+      miniCtx.strokeStyle = 'rgba(255, 208, 107, 0.65)';
+      miniCtx.lineWidth = 1.8;
+      miniCtx.stroke();
+    }
+
+    // 14 planetary sites
+    const obj = findNearestObjective();
+    const nearestUnsurveyed = obj && obj.target !== state.station ? obj.target : null;
+    for (const s of state.sites) {
+      const mx = cx + s.x * scale;
+      const my = cy + s.y * scale;
+      if (s.surveyed) {
+        miniCtx.strokeStyle = '#38e8d4';
+        miniCtx.lineWidth = 2;
+        miniCtx.beginPath();
+        miniCtx.arc(mx, my, 4.2, 0, Math.PI * 2);
+        miniCtx.stroke();
+      } else {
+        if (s === nearestUnsurveyed) {
+          const pulse = (state.animTime * 0.85) % 1;
+          const pr = 5.5 + pulse * 12;
+          miniCtx.strokeStyle = `rgba(255, 208, 107, ${(1 - pulse) * 0.82})`;
+          miniCtx.lineWidth = 1.8;
+          miniCtx.beginPath();
+          miniCtx.arc(mx, my, pr, 0, Math.PI * 2);
+          miniCtx.stroke();
+        }
+        miniCtx.fillStyle = '#ffd06b';
+        miniCtx.beginPath();
+        miniCtx.arc(mx, my, 4.2, 0, Math.PI * 2);
+        miniCtx.fill();
+      }
+    }
+
+    // Home Station diamond
+    const stx = cx + state.station.x * scale;
+    const sty = cy + state.station.y * scale;
+    miniCtx.fillStyle = state.surveyedCount >= TARGET_SITES ? '#ffd06b' : '#38e8d4';
+    miniCtx.beginPath();
+    miniCtx.moveTo(stx, sty - 7);
+    miniCtx.lineTo(stx + 7, sty);
+    miniCtx.lineTo(stx, sty + 7);
+    miniCtx.lineTo(stx - 7, sty);
+    miniCtx.closePath();
+    miniCtx.fill();
+
+    // Ship chevron + compass bearing indicator to nearest objective
+    const shx = cx + state.ship.x * scale;
+    const shy = cy + state.ship.y * scale;
+
+    if (obj) {
+      const ang = Math.atan2(obj.target.y - state.ship.y, obj.target.x - state.ship.x);
+      // Outer compass needle around radar perimeter
+      const compR = Math.min(w, h) * 0.455;
+      const nx = cx + Math.cos(ang) * compR;
+      const ny = cy + Math.sin(ang) * compR;
+      miniCtx.save();
+      miniCtx.translate(nx, ny);
+      miniCtx.rotate(ang);
+      miniCtx.fillStyle = state.surveyedCount >= TARGET_SITES ? '#ffd06b' : '#38e8d4';
+      miniCtx.beginPath();
+      miniCtx.moveTo(7, 0);
+      miniCtx.lineTo(-5, -4.5);
+      miniCtx.lineTo(-5, 4.5);
+      miniCtx.closePath();
+      miniCtx.fill();
+      miniCtx.restore();
+
+      ui.radarDist.textContent = `${Math.round(obj.d)} AU`;
+      ui.compassTarget.textContent = obj.label;
+      ui.compassBearing.textContent = angleToBearing(ang);
+    }
+
+    // Ship position marker
+    miniCtx.save();
+    miniCtx.translate(shx, shy);
+    miniCtx.rotate(state.ship.angle);
+    miniCtx.fillStyle = '#ffffff';
+    miniCtx.beginPath();
+    miniCtx.moveTo(8, 0);
+    miniCtx.lineTo(-6, -5);
+    miniCtx.lineTo(-3, 0);
+    miniCtx.lineTo(-6, 5);
+    miniCtx.closePath();
+    miniCtx.fill();
+    miniCtx.restore();
+  }
+
+  // =========================================================================
+  // INPUT & EVENT HANDLERS
+  // =========================================================================
+  function resize() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement === ui.seedInput) {
+      if (e.key === 'Enter') {
+        initGame(ui.seedInput.value, false);
+        ui.seedInput.blur();
+      }
+      return;
+    }
+
+    if (e.code === 'KeyM') {
+      const m = AudioEngine.toggleMute();
+      ui.muteBtn.classList.toggle('muted', m);
+      ui.soundOnIcon.style.display = m ? 'none' : '';
+      ui.soundOffIcon.style.display = m ? '' : 'none';
+      showToast(m ? 'Audio muted' : 'Audio enabled');
+      return;
+    }
+
+    if (e.code === 'KeyR' && state.mode === 'playing') {
+      initGame(state.seed, false);
+      return;
+    }
+
+    if ((e.code === 'Space' || e.code === 'KeyE') && state.mode === 'playing') {
+      e.preventDefault();
+      shotModeFrozen = false;
+      triggerInteract();
+      return;
+    }
+
+    if (e.code === 'Enter' && state.mode === 'start') {
+      e.preventDefault();
+      startExpedition();
+      return;
+    }
+
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+      e.preventDefault();
+    }
+    if (state.mode === 'playing') {
+      shotModeFrozen = false;
+      AudioEngine.ensure();
+    }
+    keys.add(e.code);
+  });
+
+  window.addEventListener('keyup', (e) => {
+    keys.delete(e.code);
+  });
+
+  canvas.addEventListener('mousemove', (e) => {
+    mouseScreen.x = e.clientX;
+    mouseScreen.y = e.clientY;
+    if (!state) return;
+    const wpos = screenToWorld(e.clientX, e.clientY);
+    let found = null;
+    for (const s of state.sites) {
+      if (dist(wpos.x, wpos.y, s.x, s.y) <= s.radius + 22) {
+        found = s;
+        break;
+      }
+    }
+    hoveredSite = found;
+    if (state.mode === 'playing') updateContextBar();
+  });
+
+  canvas.addEventListener('click', (e) => {
+    if (!state || state.mode !== 'playing') return;
+    shotModeFrozen = false;
+    AudioEngine.ensure();
+    const wpos = screenToWorld(e.clientX, e.clientY);
+
+    // Snap course to clicked planet or home station if close
+    if (dist(wpos.x, wpos.y, state.station.x, state.station.y) <= state.station.radius + 28) {
+      state.waypoint = { x: state.station.x, y: state.station.y, site: state.station };
+      AudioEngine.playWaypoint();
+      showToast('Course plotted: Helios Anchorage');
+      updateContextBar();
+      return;
+    }
+    for (const s of state.sites) {
+      if (dist(wpos.x, wpos.y, s.x, s.y) <= s.radius + 26) {
+        state.waypoint = { x: s.x, y: s.y, site: s };
+        AudioEngine.playWaypoint();
+        showToast(`Course plotted: ${s.name}`);
+        updateContextBar();
+        return;
+      }
+    }
+
+    state.waypoint = { x: wpos.x, y: wpos.y, site: null };
+    AudioEngine.playWaypoint();
+    updateContextBar();
+  });
+
+  ui.ctxActionBtn.addEventListener('click', () => {
+    shotModeFrozen = false;
+    triggerInteract();
+  });
+
+  ui.muteBtn.addEventListener('click', () => {
+    const m = AudioEngine.toggleMute();
+    ui.muteBtn.classList.toggle('muted', m);
+    ui.soundOnIcon.style.display = m ? 'none' : '';
+    ui.soundOffIcon.style.display = m ? '' : 'none';
+  });
+
+  ui.restartBtn.addEventListener('click', () => {
+    initGame(state.seed, false);
+  });
+
+  function startExpedition() {
+    AudioEngine.ensure();
+    const chosen = clamp(parseInt(ui.seedInput.value, 10) || 1, 1, 9999);
+    if (chosen !== state.seed || shotModeFrozen) {
+      initGame(chosen, true);
+    } else {
+      state.mode = 'playing';
+      ui.startOverlay.classList.add('hidden');
+      updateContextBar();
+    }
+    AudioEngine.playScan();
+    showToast(`Launching into ${state.profile.name}`);
+  }
+
+  ui.launchBtn.addEventListener('click', startExpedition);
+
+  ui.seedInput.addEventListener('change', () => {
+    initGame(ui.seedInput.value, false);
+  });
+
+  document.querySelectorAll('.preset-btn[data-seed]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      initGame(Number(btn.dataset.seed), false);
+    });
+  });
+
+  ui.randSeedBtn.addEventListener('click', () => {
+    const r = Math.floor(Math.random() * 899) + 10;
+    initGame(r, false);
+  });
+
+  ui.playAgainBtn.addEventListener('click', () => {
+    initGame(state.seed, true);
+    AudioEngine.ensure();
+    AudioEngine.playScan();
+  });
+
+  ui.newSectorBtn.addEventListener('click', () => {
+    initGame((state.seed % 9999) + 1, false);
+  });
+
+  // =========================================================================
+  // BOOTSTRAP & ANIMATION LOOP
+  // =========================================================================
+  const params = new URLSearchParams(window.location.search);
+  const querySeed = clamp(parseInt(params.get('seed') || '1', 10) || 1, 1, 9999);
+  const queryShot = params.get('shot');
+
+  if (queryShot === 'start' || queryShot === 'play' || queryShot === 'end') {
+    applyShotState(queryShot, querySeed);
+    renderMainCanvas();
+    renderMinimap();
+  } else {
+    initGame(querySeed, false);
+  }
+
+  let lastTs = performance.now();
+  function frame(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    stepSimulation(dt);
+    renderMainCanvas();
+    renderMinimap();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
